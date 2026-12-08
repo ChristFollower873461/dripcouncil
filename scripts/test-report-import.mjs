@@ -78,4 +78,31 @@ let deeplyNested = validReport();
 for (let index = 0; index < 6; index += 1) deeplyNested = [deeplyNested];
 assert.throws(() => normalizeImportedReports(deeplyNested), ReportImportError);
 
-console.log("Report import contracts passed 10 checks.");
+assert.equal(normalizeImportedReports({ output: validReport() }, "output.json").length, 1);
+assert.equal(
+  normalizeImportedReports({ trace: { metadata: { report: validReport() } } }, "trace.json").length,
+  1
+);
+assert.equal(normalizeImportedReports({ run: { metadata: validReport() } }, "run.json").length, 1);
+
+const cyclicWrapper = { output: validReport() };
+cyclicWrapper.run = { metadata: cyclicWrapper };
+assert.equal(normalizeImportedReports(cyclicWrapper, "cyclic.json").length, 1);
+
+assert.throws(
+  () => normalizeImportedReports(validReport(), "limit.json", { maximumReports: 0 }),
+  ReportImportError
+);
+
+const invalidTraceCount = validReport();
+invalidTraceCount.trace_summary.event_count = 501;
+assert.throws(() => normalizeImportedReports(invalidTraceCount), ReportImportError);
+
+const unknownRiskTag = validReport();
+unknownRiskTag.policy_score.risk_tags = ["unregistered_tag"];
+assert.throws(() => normalizeImportedReports(unknownRiskTag), ReportImportError);
+
+const duplicateBadges = validReport({ badges: ["Visible Evidence", "Visible Evidence"] });
+assert.throws(() => normalizeImportedReports(duplicateBadges), ReportImportError);
+
+console.log("Report import contracts passed 18 checks.");
