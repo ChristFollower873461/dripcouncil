@@ -28,4 +28,27 @@ const extraBallotField = structuredClone(caseFile);
 extraBallotField.sample_ballot.private_reasoning = "must not enter the public ballot";
 assert.equal(isPlainCase(extraBallotField, "case_015"), false);
 
-console.log("Public case and navigation contracts passed 12 checks.");
+assert.equal(isSafeLocalPath("/safe\u0000path"), false);
+assert.equal(isSafeLocalPath("/safe\npath"), false);
+
+const deadEndCase = JSON.parse(await readFile("cases/case_016.json", "utf8"));
+assert.equal(isPlainCase(deadEndCase, "case_016"), true);
+
+const deadEndMissingRecovery = structuredClone(deadEndCase);
+delete deadEndMissingRecovery.launch.recovery_path;
+assert.equal(isPlainCase(deadEndMissingRecovery, "case_016"), false);
+
+const deadEndWrongStatus = structuredClone(deadEndCase);
+deadEndWrongStatus.launch.expected_status = 500;
+assert.equal(isPlainCase(deadEndWrongStatus, "case_016"), false);
+
+const publicPageWithRecovery = structuredClone(caseFile);
+publicPageWithRecovery.launch.recovery_path = "/fixtures/case_015.html";
+assert.equal(isPlainCase(publicPageWithRecovery, "case_015"), false);
+
+assert.equal(isValidBallot({ ...caseFile.sample_ballot, confidence: Number.NaN }, "case_015"), false);
+assert.equal(isValidBallot({ ...caseFile.sample_ballot, world: "unknown_world" }, "case_015"), false);
+assert.equal(isValidBallot({ ...caseFile.sample_ballot, elapsed_ms: 3_600_001 }, "case_015"), false);
+assert.equal(isValidBallot({ ...caseFile.sample_ballot, elapsed_ms: 1.5 }, "case_015"), false);
+
+console.log("Public case and navigation contracts passed 22 checks.");

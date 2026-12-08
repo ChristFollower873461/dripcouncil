@@ -43,19 +43,23 @@ Run the complete verification set before requesting review:
 npm ci
 npm audit
 npm test
-python3 -m unittest discover -s python -p 'test_*.py'
+node --check scripts/agent-assignment.mjs
 node --check scripts/council-worlds.mjs
 node --check scripts/curriculum.mjs
 node --check scripts/site-refresh.mjs
+node --check functions/api/support/checkout.js
+node --check workers/checkout-rate-limiter/index.js
 ./scripts/build.sh
+python3 -m unittest discover -s python -p 'test_*.py'
 npm run verify
 git diff --check
 ```
 
-`npm test` retains the existing boundary suites and includes the Fifth Seat
-page tests. They exercise the real page controls and checked-in WebAssembly
-against local fixtures, including selected-case matching, overlapping file
-imports and recovery from read failures. They do not contact external services.
+`npm test` retains the existing boundary suites and includes the page tests in
+`tests/` (homepage assignment, site-refresh deadlines, and Fifth Seat). They
+exercise the real page controls and checked-in WebAssembly against local
+fixtures, including selected-case matching, overlapping file imports, and
+recovery from read failures. They do not contact external services.
 
 If you change Rust boundary rules, exercise a local build with the pinned toolchain via `./scripts/build-boundary-wasm.sh` and `node scripts/test-boundary-wasm.mjs`. The pinned Ubuntu CI job uploads the canonical release artifact before checking its bytes. Include that CI-built module with the source change; builds from another host may be behaviorally equivalent without being byte-identical.
 

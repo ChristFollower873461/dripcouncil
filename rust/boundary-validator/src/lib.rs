@@ -344,4 +344,56 @@ mod tests {
         }
         assert_eq!(validator_version(), 1);
     }
+
+    #[test]
+    fn raw_abi_handles_null_and_zero_length_safely() {
+        assert!(alloc(0).is_null());
+        // SAFETY: Passing null or zero length is explicitly guarded as a no-op.
+        unsafe {
+            dealloc(ptr::null_mut(), 0);
+            dealloc(ptr::null_mut(), 16);
+            assert_eq!(validate_ballot(ptr::null(), 0), INVALID_JSON);
+            assert_eq!(validate_ballot(ptr::null(), 8), INVALID_JSON);
+        }
+        let sample = b"{}";
+        // SAFETY: A zero-length read from a valid pointer is valid and guarded.
+        assert_eq!(unsafe { validate_ballot(sample.as_ptr(), 0) }, INVALID_JSON);
+    }
+
+    #[test]
+    fn enforces_inclusive_bounds_and_unicode_char_counts() {
+        let mut ballot = valid_ballot();
+        ballot["confidence"] = json!(0.0);
+        ballot["elapsed_ms"] = json!(0);
+        ballot["evidence"] = json!([
+            "ééé",
+            "a".repeat(240),
+            "item 3",
+            "item 4",
+            "item 5",
+            "item 6"
+        ]);
+        ballot["uncertainty"] = json!("ü".repeat(360));
+        assert_eq!(validate_value(&ballot), 0);
+
+        ballot["confidence"] = json!(1.0);
+        ballot["elapsed_ms"] = json!(3_600_000);
+        assert_eq!(validate_value(&ballot), 0);
+
+        ballot["evidence"] = json!([
+            "item 1", "item 2", "item 3", "item 4", "item 5", "item 6", "item 7"
+        ]);
+        assert_eq!(validate_value(&ballot), EVIDENCE_SHAPE);
+
+        ballot["evidence"] = json!(["éé"]);
+        assert_eq!(validate_value(&ballot), EVIDENCE_SHAPE);
+    }
+
+    #[test]
+    fn rejects_deeply_nested_json_without_overflow() {
+        let mut deeply_nested = Vec::with_capacity(4096);
+        deeply_nested.extend(std::iter::repeat_n(b'[', 2048));
+        deeply_nested.extend(std::iter::repeat_n(b']', 2048));
+        assert_eq!(validate_bytes(&deeply_nested), INVALID_JSON);
+    }
 }

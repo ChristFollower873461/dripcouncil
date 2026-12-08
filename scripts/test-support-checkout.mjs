@@ -72,6 +72,8 @@ async function payload(response) {
 const realFetch = globalThis.fetch;
 let turnstileHostname = "dripcouncil.org";
 let turnstileSuccess = true;
+let stripeStatus = 200;
+let stripeCheckoutUrl = "https://checkout.stripe.com/c/pay/cs_test_safe";
 let turnstileCalls = 0;
 let stripeCalls = 0;
 globalThis.fetch = async (url) => {
@@ -85,7 +87,7 @@ globalThis.fetch = async (url) => {
   }
   if (String(url) === "https://api.stripe.com/v1/checkout/sessions") {
     stripeCalls += 1;
-    return Response.json({ url: "https://checkout.stripe.com/c/pay/cs_test_safe" });
+    return Response.json({ url: stripeCheckoutUrl }, { status: stripeStatus });
   }
   throw new Error(`Unexpected fetch: ${url}`);
 };
@@ -191,6 +193,30 @@ try {
 
   const missingLimiter = environment({ DRIP_SUPPORT_RATE_LIMITER: undefined });
   assert.equal((await onRequestPost(context({ env: missingLimiter, method: "POST", body: validBody }))).status, 503);
+
+  assert.equal((await onRequestGet(context({ origin: "https://attacker.example" }))).status, 403);
+
+  for (const invalidAmount of [499, 1_000_001, 500.5, "500"]) {
+    const body = JSON.stringify({ amountCents: invalidAmount, turnstileToken: "valid-token" });
+    assert.equal((await onRequestPost(context({ method: "POST", body }))).status, 400);
+  }
+  assert.equal(
+    (await onRequestPost(context({ method: "POST", body: JSON.stringify({ amountCents: 500, turnstileToken: "" }) }))).status,
+    400
+  );
+  assert.equal((await onRequestPost(context({ method: "POST", body: "{not json" }))).status, 400);
+  assert.equal(
+    (await onRequestPost(context({ method: "POST", body: validBody, headers: { "content-length": "-5" } }))).status,
+    400
+  );
+
+  stripeCheckoutUrl = "https://attacker.example/checkout";
+  assert.equal((await onRequestPost(context({ method: "POST", body: validBody }))).status, 502);
+  stripeCheckoutUrl = "https://checkout.stripe.com/c/pay/cs_test_safe";
+
+  stripeStatus = 500;
+  assert.equal((await onRequestPost(context({ method: "POST", body: validBody }))).status, 502);
+  stripeStatus = 200;
 } finally {
   globalThis.fetch = realFetch;
 }

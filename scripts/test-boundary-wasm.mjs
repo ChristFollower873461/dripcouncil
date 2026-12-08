@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { decodeBoundaryErrors } from "./council-worlds.mjs";
 
 const wasmUrl = new URL("../wasm/boundary_validator.wasm", import.meta.url);
 const wasmBytes = await readFile(fileURLToPath(wasmUrl));
@@ -122,4 +123,12 @@ assert.equal(
   "independent contract errors should accumulate"
 );
 
-console.log(`Rust/WASM boundary validator passed ${Object.keys(bits).length + 5} behavioral checks.`);
+const deeplyNested = "[".repeat(2048) + "]".repeat(2048);
+assert.equal(validateText(deeplyNested), bits.invalidJson, "deeply nested JSON should return INVALID_JSON");
+assert.equal(validateText(""), bits.invalidJson, "empty input should return INVALID_JSON");
+
+assert.deepEqual(decodeBoundaryErrors(0), []);
+assert.equal(decodeBoundaryErrors(bits.schema | bits.extraFields).length, 2);
+assert.ok(decodeBoundaryErrors(1 << 20).some((message) => /unknown boundary flag/.test(message)));
+
+console.log(`Rust/WASM boundary validator passed ${Object.keys(bits).length + 10} behavioral checks.`);

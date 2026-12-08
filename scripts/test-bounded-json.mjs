@@ -38,4 +38,46 @@ await assert.rejects(
   /valid UTF-8 JSON/
 );
 
-console.log("Bounded browser resource reader passed 5 checks.");
+await assert.rejects(
+  readBoundedResponseBytes(
+    new Response("ok", { headers: { "content-length": "-1" } }),
+    32,
+    "negative length fixture"
+  ),
+  /invalid content length/
+);
+
+await assert.rejects(
+  readBoundedResponseBytes(
+    new Response("ok", { headers: { "content-length": "not-a-number" } }),
+    32,
+    "non-numeric length fixture"
+  ),
+  /invalid content length/
+);
+
+await assert.rejects(
+  readBoundedResponseBytes(
+    { headers: new Headers(), body: null },
+    32,
+    "null body fixture"
+  ),
+  /readable response body/
+);
+
+const exactLimit = await readBoundedResponseBytes(new Response("x".repeat(32)), 32, "exact fixture");
+assert.equal(exactLimit.byteLength, 32);
+
+const multiChunkStream = new ReadableStream({
+  start(controller) {
+    controller.enqueue(new TextEncoder().encode('{"part":'));
+    controller.enqueue(new TextEncoder().encode('"ok"}'));
+    controller.close();
+  }
+});
+assert.deepEqual(
+  await readBoundedJsonResponse(new Response(multiChunkStream), 32, "streamed JSON fixture"),
+  { part: "ok" }
+);
+
+console.log("Bounded browser resource reader passed 10 checks.");

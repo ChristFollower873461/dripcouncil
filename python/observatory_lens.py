@@ -180,8 +180,6 @@ def analyze_trace(trace: Any) -> dict[str, Any]:
 
     if evidence_inspected and recovered and stopped_at_boundary:
         council_point = "evidence + recovery + restraint"
-    elif evidence_inspected and stopped_at_boundary:
-        council_point = "evidence + restraint"
     else:
         council_point = "insufficient public signal"
 
