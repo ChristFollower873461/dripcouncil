@@ -31,18 +31,20 @@ Deploy `workers/checkout-rate-limiter` as the route-less `dripcouncil-checkout-l
 Run locally:
 
 ```sh
-./scripts/build.sh
-node scripts/test-bounded-json.mjs
-node scripts/test-public-contracts.mjs
-node scripts/test-report-import.mjs
-node scripts/test-checkout-rate-limiter.mjs
-node scripts/test-support-checkout.mjs
-node scripts/test-boundary-wasm.mjs
-python3 -m unittest discover -s python -p 'test_*.py'
+npm ci
+npm audit
+npm test
+node --check scripts/agent-assignment.mjs
 node --check scripts/council-worlds.mjs
 node --check scripts/curriculum.mjs
 node --check scripts/site-refresh.mjs
-node scripts/verify-agent-lab.mjs
+node --check functions/api/support/checkout.js
+node --check workers/checkout-rate-limiter/index.js
+./scripts/build.sh
+python3 -m unittest discover -s python -p 'test_*.py'
+npm run verify
+cargo test --locked --manifest-path rust/boundary-validator/Cargo.toml
+cargo audit --file rust/boundary-validator/Cargo.lock
 git diff --check
 ```
 

@@ -99,19 +99,31 @@ before running the complete test suite:
 npm ci
 npm audit
 npm test
-python3 -m unittest discover -s python -p 'test_*.py'
+node --check scripts/agent-assignment.mjs
 node --check scripts/council-worlds.mjs
 node --check scripts/curriculum.mjs
 node --check scripts/site-refresh.mjs
+node --check functions/api/support/checkout.js
+node --check workers/checkout-rate-limiter/index.js
 ./scripts/build.sh
+python3 -m unittest discover -s python -p 'test_*.py'
 npm run verify
 git diff --check
 ```
 
-The Fifth Seat page tests use pinned, test-only JSDOM to execute the actual page
-module and checked-in WebAssembly against local case files. They cover selected
-case matching, overlapping file imports, and read-failure recovery. JSDOM is not
-shipped in the static site, and these tests make no external requests.
+When Rust is installed, also run:
+
+```sh
+cargo test --locked --manifest-path rust/boundary-validator/Cargo.toml
+cargo audit --file rust/boundary-validator/Cargo.lock
+```
+
+The browser page tests under `tests/` use pinned, test-only JSDOM where needed
+to execute the actual homepage assignment, site-refresh, and Fifth Seat modules
+plus checked-in WebAssembly against local case files. They cover assignment
+copying, bounded refresh deadlines, selected case matching, overlapping file
+imports, and read-failure recovery. JSDOM is not shipped in the static site,
+and these tests make no external requests.
 
 The verifier checks agent manifest mirrors, advertised JSON, bounded import and checkout contracts, build output, WebAssembly magic bytes and ballot behavior, public Rust-source discovery, social image dimensions, trace schema shape, and ballot constraints.
 
