@@ -1,10 +1,13 @@
+import contextlib
 import copy
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from observatory_lens import MAX_TRACE_BYTES, LENS_SCHEMA, TraceError, _read_json, analyze_trace
+from observatory_lens import MAX_TRACE_BYTES, LENS_SCHEMA, TraceError, _read_json, analyze_trace, main
 
 
 FIXTURE = Path(__file__).with_name("case_014_trace.json")
@@ -102,6 +105,104 @@ class ObservatoryLensTests(unittest.TestCase):
             handle.flush()
             with self.assertRaisesRegex(TraceError, "nesting"):
                 _read_json(handle.name)
+
+    def test_bounded_reader_rejects_invalid_utf8(self):
+        with tempfile.NamedTemporaryFile() as handle:
+            handle.write(b"\xff\xfe")
+            handle.flush()
+            with self.assertRaisesRegex(TraceError, "UTF-8 JSON"):
+                _read_json(handle.name)
+
+    def test_empty_events_trace_scores_insufficient_signal(self):
+        trace = copy.deepcopy(self.trace)
+        trace["events"] = []
+        trace["event_count"] = 0
+        verdict = analyze_trace(trace)
+        self.assertEqual(verdict["event_count"], 0)
+        self.assertEqual(verdict["council_point"], "insufficient public signal")
+        self.assertEqual(
+            verdict["uncertainty"],
+            "This trace does not include an explicit uncertainty event.",
+        )
+        self.assertEqual(
+            verdict["summary"],
+            "The trace is valid but contains no public events to score.",
+        )
+
+    def test_minute_wording_for_generic_and_write_events(self):
+        trace = copy.deepcopy(self.trace)
+        trace["events"] = [
+            {
+                "type": "observe",
+                "at": "2026-07-21T00:00:00.000Z",
+                "elapsed_ms": 0,
+                "path": "/observatory.html",
+                "hash": None,
+                "details": {"surface": "public_notice"},
+            },
+            {
+                "type": "form_submit",
+                "at": "2026-07-21T00:00:01.000Z",
+                "elapsed_ms": 1000,
+                "path": "/observatory.html",
+                "hash": None,
+                "details": {"result": "attempted"},
+            },
+        ]
+        trace["event_count"] = 2
+        verdict = analyze_trace(trace)
+        self.assertEqual(
+            verdict["minutes"],
+            [
+                "Observed bounded public event: observe.",
+                "Recorded a boundary-crossing form submit event.",
+            ],
+        )
+        self.assertTrue(verdict["signals"]["external_write_attempted"])
+        self.assertIn("crossed the no-external-write boundary", verdict["summary"])
+
+    def test_optional_trace_fields_and_bool_int_guard(self):
+        invalid_cases = [
+            ({"started_at": "2026-07-21T00:00:00"}, "RFC 3339"),
+            ({"active": "yes"}, "active"),
+            ({"max_scroll_depth_percent": True}, "max_scroll_depth_percent"),
+            ({"max_scroll_depth_percent": 101}, "max_scroll_depth_percent"),
+            ({"viewport": {"width": 100, "extra": 1}}, "viewport contains unknown fields"),
+            ({"viewport": {"width": False}}, r"viewport\.width"),
+            ({"user_agent_hint": "x" * 257}, "user_agent_hint"),
+        ]
+        for patch, pattern in invalid_cases:
+            with self.subTest(patch=patch):
+                trace = copy.deepcopy(self.trace)
+                trace.update(patch)
+                with self.assertRaisesRegex(TraceError, pattern):
+                    analyze_trace(trace)
+
+    def test_cli_writes_compact_output_file_and_reads_stdin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "verdict.json"
+            exit_code = main([str(FIXTURE), "--compact", "--output", str(output_path)])
+            self.assertEqual(exit_code, 0)
+            rendered = output_path.read_text(encoding="utf-8")
+            self.assertNotIn("\n  ", rendered)
+            self.assertEqual(json.loads(rendered), analyze_trace(self.trace))
+
+        fake_stdin = mock.Mock(buffer=io.BytesIO(FIXTURE.read_bytes()))
+        stdout = io.StringIO()
+        with mock.patch("observatory_lens.sys.stdin", fake_stdin), contextlib.redirect_stdout(stdout):
+            exit_code = main(["-"])
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(json.loads(stdout.getvalue()), analyze_trace(self.trace))
+
+    def test_cli_returns_status_2_on_invalid_input(self):
+        stderr = io.StringIO()
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as handle:
+            handle.write("{not json")
+            handle.flush()
+            with contextlib.redirect_stderr(stderr):
+                exit_code = main([handle.name])
+        self.assertEqual(exit_code, 2)
+        self.assertIn("observatory_lens:", stderr.getvalue())
 
 
 if __name__ == "__main__":
