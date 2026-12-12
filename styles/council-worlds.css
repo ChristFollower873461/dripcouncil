@@ -3404,6 +3404,73 @@ li {
   min-height: 1.5rem;
 }
 
+/* Homepage first run: Copy sits ahead of the prompt, the human's way back sits under it. */
+.home-hero .assignment-actions {
+  margin-top: 0.75rem;
+}
+
+.home-hero .sample-jump a {
+  display: inline-block;
+  min-height: 0;
+  padding: 0.3rem 0;
+}
+
+.home-hero .sample-jump .without-scripting,
+.market-page #case-status .without-scripting {
+  display: none;
+}
+
+.home-hero .assignment-status + p {
+  margin-top: 0.4rem;
+}
+
+.home-hero .key-pointer {
+  margin: 0.75rem 0 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ink);
+  border-left: 0.4rem solid var(--yellow);
+  background: var(--paper);
+  font-size: 1rem;
+}
+
+.home-hero .key-pointer a {
+  display: inline;
+  padding-block: 0.2rem;
+  font-weight: 700;
+}
+
+.home-hero .assignment-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.home-hero .assignment-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.market-page #example-run {
+  scroll-margin-top: 4rem;
+}
+
+/* Without scripts the sample cannot play, so do not offer a play control or promise one. */
+@media (scripting: none) {
+  .market-page #enter-case,
+  .home-hero .sample-jump .with-scripting,
+  .market-page #case-status .with-scripting {
+    display: none;
+  }
+
+  .home-hero .sample-jump .without-scripting,
+  .market-page #case-status .without-scripting {
+    display: inline;
+  }
+}
+
 /* What you should get back */
 .home-takeaway {
   display: grid;
@@ -4111,6 +4178,11 @@ li {
 }
 
 @media (max-width: 1100px) {
+  /* The header is two rows here; keep the example heading clear of it after the jump. */
+  .market-page #example-run {
+    scroll-margin-top: 8rem;
+  }
+
   .home-hero {
     grid-template-columns: 1fr;
   }
@@ -4195,9 +4267,22 @@ li {
     line-height: 1.4;
   }
 
-  .home-steps,
-  .home-hero-copy .trust-line {
-    display: none;
+  /* The three-step path and the trust line stay on phones, in a compact form. */
+  .home-hero .home-steps {
+    margin-top: 0.7rem;
+  }
+
+  .home-hero .home-steps li {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    padding: 0.3rem 0;
+  }
+
+  .home-hero .trust-line {
+    margin-top: 0.6rem;
+  }
+
+  .market-page #example-run {
+    scroll-margin-top: 5rem;
   }
 
   .home-hero .agent-assignment {

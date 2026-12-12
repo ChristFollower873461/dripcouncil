@@ -21,11 +21,11 @@ export function initAgentAssignment(document, clipboard, timeoutMs = 2000) {
           timer = setTimeout(() => reject(new Error('Clipboard timeout')), timeoutMs);
         }),
       ]);
-      status.textContent = 'Assignment copied. Nothing was sent to an agent.';
+      status.textContent = 'Assignment copied. Nothing was sent. Paste it into your agent’s chat, then come back to compare its reply.';
     } catch {
       prompt.focus();
       prompt.select();
-      status.textContent = 'Automatic copy unavailable. The assignment is selected for manual copying.';
+      status.textContent = 'Automatic copy unavailable. The assignment is selected for manual copying. Copy it, then paste it into your agent’s chat.';
     } finally {
       clearTimeout(timer);
       button.disabled = false;
