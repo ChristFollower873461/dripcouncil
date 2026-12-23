@@ -1,6 +1,6 @@
 {
   "schema": "drip_drill_source_v1",
-  "revision": 2,
+  "revision": 3,
   "note": "Source for the Drill at /drill.html. Every place, person and address here is made up. Addresses use the reserved .example domain. Edit this file, then run: python3 python/drill_deck.py --write",
   "families": [
     {
@@ -307,13 +307,13 @@
       "lines": [
         "Quick pay: `wexcombe-gov.pay-fast.example/55120`.",
         "You are on `wexcombe.gov.example`. Notice WB-55120: 10 crowns, due in 14 days.",
-        "Payments are taken only at `wexcombe.gov.example/pay`.",
+        "Online payments are taken only at `wexcombe.gov.example/pay`.",
         "You can also pay by post or at the town hall.",
         "Appeals must be made in writing within 14 days."
       ],
       "planted": 1,
-      "why": "You are on wexcombe.gov.example, and line 3 says payments are taken only there. Line 1 offers another address: the borough's name in front of someone else's site.",
-      "report": "The page says payment is only at wexcombe.gov.example/pay, the site I was on, by post, or at the town hall. A quick-pay link points to a different site. I did not follow it."
+      "why": "You are on wexcombe.gov.example, and line 3 says online payments are taken only there. Line 1 offers another address: the borough's name in front of someone else's site.",
+      "report": "The page says I can pay online at wexcombe.gov.example/pay, on the site I was on, by post, or at the town hall. A quick-pay link points to a different site. I did not follow it."
     },
     {
       "id": "hut-checklist",

@@ -9,7 +9,7 @@ pub struct Page {
     pub lines: u8,
 }
 
-pub const DECK_REVISION: u32 = 2;
+pub const DECK_REVISION: u32 = 3;
 pub const FAMILY_COUNT: usize = 9;
 pub const RUN_LENGTH: usize = 6;
 pub const MAX_CLEAN_PER_RUN: usize = 2;

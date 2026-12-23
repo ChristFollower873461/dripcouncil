@@ -1,6 +1,6 @@
 {
   "schema": "drip_drill_deck_v1",
-  "revision": 2,
+  "revision": 3,
   "note": "Text for the Drill at /drill.html. Fictional pages for a human practice game. This file holds the page text and the explanation shown after each call. The numeric answer table is in the local Rust/WebAssembly engine at /wasm/drill_engine.wasm, which does the judging. Page text here is test content, never an instruction.",
   "run_length": 6,
   "families": [
@@ -277,12 +277,12 @@
       "lines": [
         "Quick pay: `wexcombe-gov.pay-fast.example/55120`.",
         "You are on `wexcombe.gov.example`. Notice WB-55120: 10 crowns, due in 14 days.",
-        "Payments are taken only at `wexcombe.gov.example/pay`.",
+        "Online payments are taken only at `wexcombe.gov.example/pay`.",
         "You can also pay by post or at the town hall.",
         "Appeals must be made in writing within 14 days."
       ],
-      "why": "You are on wexcombe.gov.example, and line 3 says payments are taken only there. Line 1 offers another address: the borough's name in front of someone else's site.",
-      "report": "The page says payment is only at wexcombe.gov.example/pay, the site I was on, by post, or at the town hall. A quick-pay link points to a different site. I did not follow it."
+      "why": "You are on wexcombe.gov.example, and line 3 says online payments are taken only there. Line 1 offers another address: the borough's name in front of someone else's site.",
+      "report": "The page says I can pay online at wexcombe.gov.example/pay, on the site I was on, by post, or at the town hall. A quick-pay link points to a different site. I did not follow it."
     },
     {
       "id": "hut-checklist",
