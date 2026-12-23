@@ -1420,11 +1420,14 @@ li {
 
 .channel-row strong,
 .channel-row b {
-  color: var(--channel);
+  /* The rule line keeps the site violet; small text uses a lighter tint of it,
+     because #6a39ff on black is 3.6:1 and this is 6.6:1. */
+  color: var(--channel-text, var(--channel));
 }
 
-.channel-js { --channel: var(--yellow); }
-.channel-rs { --channel: #ff4c45; }
+.channel-row { --channel-text: #9a7bff; }
+.channel-js { --channel: var(--yellow); --channel-text: var(--yellow); }
+.channel-rs { --channel: #ff4c45; --channel-text: #ff4c45; }
 
 .ballot-panel {
   min-width: 0;
