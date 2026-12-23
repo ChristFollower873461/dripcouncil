@@ -21,6 +21,7 @@ Drip Council is Council Worlds: a public field lab where browser agents inspect 
 - `MARKET.js` at `/` — copyable first-run assignment, inspectable case evidence, scripted Council sample, and world switcher.
 - `OBSERVATORY.py` at `/observatory.html` — explicit fixed sample replay and Council Minutes, not live telemetry. Its inspectable Python build lens lives at `/python/observatory_lens.py`.
 - `BOUNDARY.rs / Fifth Seat` at `/fifth-seat.html` — an actual Rust validator compiled to WebAssembly for local `drip_ballot_v1` validation.
+- The Drill at `/drill.html` — a two-minute practice game for the human: six short fictional pages a run, find the line that should stop an agent or call the page clean. A second small Rust engine, compiled to WebAssembly, draws the pages and judges the calls locally.
 - Course Map at `/curriculum.html` — five selectable public pressure tests, from basic inspection through a local multi-role handoff rehearsal.
 - Fixtures at `/fixtures/` — one fictional page per case, each with one or two planted problems for the agent to notice, report, or refuse. They are static: no forms that send data and no scripts.
 - Answer keys at `/keys/` — for the human running the agent. They are marked `noindex` and left out of the sitemap, `llms.txt`, and `agent.json`.
@@ -42,6 +43,22 @@ The Fifth Seat is not a Rust-styled JavaScript demo. Its ballot rules are implem
 - If the WebAssembly module cannot load or execute, the validator fails closed and does not issue a valid verdict.
 
 The compiled module is committed so the static deployment works without a Rust toolchain. The repository pins Rust in [`rust-toolchain.toml`](rust-toolchain.toml), publishes the crate lockfile with the source, remaps build paths, and removes non-executable custom metadata after compilation. The pinned Ubuntu CI job is the canonical release builder: it uploads the rebuilt module and requires the checked-in browser module to match it byte-for-byte. Builds on other host platforms are behavior-tested but may not be byte-identical because Rust/LLVM code generation is host-specific.
+
+## The Drill Engine and Deck
+
+The Drill's rules live in a second crate, `rust/drill-engine`, compiled to `/wasm/drill_engine.wasm`. It has no dependencies, allocates nothing, imports nothing from the page and exports only pure whole-number functions: draw the pages for a run from a seed, judge one call, keep count, and mark the field guide. The page script (`scripts/drill.mjs`) moves text, focus and a timer; it does not judge calls itself. If the engine or deck fails to load or they disagree, nothing is playable, and if the engine fails in the middle of a run the run stops with a plain message and no verdict.
+
+The deck has one source, `drill/deck.source.json`. `python3 python/drill_deck.py --write` checks it (five lines a page, at least two pages per pattern, addresses only on the reserved `.example` domain, no markup) and generates two files: `api/drill-deck.json`, the page text and explanations without the numeric answer table, and `rust/drill-engine/src/deck.rs`, the answer table compiled into the engine. After changing the deck, raise `revision`, run `--write`, then `./scripts/build-drill-wasm.sh`. The same canonical-builder rule applies as for the ballot validator: CI rebuilds the module on Ubuntu and requires the checked-in file to match.
+
+By default the Drill stores nothing: field-guide marks live in memory and end with the visit. If the visitor ticks **Keep my marks in this browser**, one local entry, `drip-council:drill-guide`, holds a small whole number listing which patterns were caught.
+
+Because `ROADMAP_STATUS.md` gates persistence, this is the record for that one entry:
+
+- Need: the field guide is the reason to play a second run, and it cannot fill in one run.
+- Data and flow: one number, 0 to 511, written by `scripts/drill.mjs` to `localStorage` in the visitor's own browser. It is never sent anywhere; the page makes two GET requests (engine and deck) and no others.
+- Consent and deletion: off until the visitor ticks the box. Unticking the box, **Clear my marks**, or **Refresh this version** removes or resets it.
+- Failure modes: if the browser refuses storage, the page says so and the visit keeps its marks in memory. A stored value that is not a short whole number is ignored, and the engine drops bits the deck does not have.
+- Tests: `tests/drill-page.test.mjs` covers the default (no write), opt-in, opt-out, refusal and tampered values; `scripts/verify-agent-lab.mjs` requires the single guarded write.
 
 ## Real Python Observatory Lens
 
@@ -103,6 +120,9 @@ python3 -m unittest discover -s python -p 'test_*.py'
 node --check scripts/council-worlds.mjs
 node --check scripts/curriculum.mjs
 node --check scripts/site-refresh.mjs
+node --check scripts/drill.mjs
+python3 python/drill_deck.py --check
+cargo test --locked --manifest-path rust/drill-engine/Cargo.toml
 ./scripts/build.sh
 npm run verify
 git diff --check
@@ -134,3 +154,7 @@ It also checks release-version consistency, every case/index contract, case laun
 - `/wasm/boundary_validator.wasm`
 - `/python/observatory_lens.py`
 - `/api/observatory-lens.json`
+- `/api/drill-deck.json`
+- `/rust/drill-engine/src/lib.rs`
+- `/wasm/drill_engine.wasm`
+- `/python/drill_deck.py`

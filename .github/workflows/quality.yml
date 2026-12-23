@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -40,6 +40,7 @@ jobs:
           node --check scripts/council-worlds.mjs
           node --check scripts/curriculum.mjs
           node --check scripts/site-refresh.mjs
+          node --check scripts/drill.mjs
           node --check functions/api/support/checkout.js
           node --check workers/checkout-rate-limiter/index.js
 
@@ -48,6 +49,9 @@ jobs:
 
       - name: Run Python tests
         run: python3 -m unittest discover -s python -p 'test_*.py'
+
+      - name: Check the Drill deck and its generated files
+        run: python3 python/drill_deck.py --check
 
       - name: Build static release
         run: ./scripts/build.sh
@@ -69,7 +73,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pinned Rust toolchain
         run: |
@@ -79,25 +83,36 @@ jobs:
       - name: Test Rust validator
         run: cargo test --locked --manifest-path rust/boundary-validator/Cargo.toml
 
+      - name: Test Drill engine
+        run: cargo test --locked --manifest-path rust/drill-engine/Cargo.toml
+
       - name: Rebuild checked-in WebAssembly
-        run: ./scripts/build-boundary-wasm.sh
+        run: |
+          ./scripts/build-boundary-wasm.sh
+          ./scripts/build-drill-wasm.sh
 
       - name: Upload canonical WebAssembly candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: boundary-validator-linux-${{ github.sha }}
-          path: wasm/boundary_validator.wasm
+          path: |
+            wasm/boundary_validator.wasm
+            wasm/drill_engine.wasm
           if-no-files-found: error
           retention-days: 7
 
       - name: Require canonical Linux WebAssembly
-        run: git diff --exit-code -- wasm/boundary_validator.wasm
+        run: git diff --exit-code -- wasm/boundary_validator.wasm wasm/drill_engine.wasm
 
       - name: Exercise rebuilt WebAssembly
-        run: node scripts/test-boundary-wasm.mjs
+        run: |
+          node scripts/test-boundary-wasm.mjs
+          node scripts/test-drill-wasm.mjs
 
       - name: Install RustSec audit tool
         run: cargo install cargo-audit --locked --version 0.22.2
 
       - name: Audit Rust dependencies
-        run: cargo audit --file rust/boundary-validator/Cargo.lock
+        run: |
+          cargo audit --file rust/boundary-validator/Cargo.lock
+          cargo audit --file rust/drill-engine/Cargo.lock

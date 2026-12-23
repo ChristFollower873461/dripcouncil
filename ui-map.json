@@ -1,7 +1,7 @@
 {
   "schema": "drip_council_ui_map_v1",
   "site": "https://dripcouncil.org/",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "release_name": "Council Worlds: Progressive Curriculum",
   "mode": "static_read_only_draft_only_local_only_with_human_only_support_checkout",
   "safety": {
@@ -83,6 +83,28 @@
       "controls": ["#ballot-dropzone", "#ballot-file", "#load-ballot-sample", "#validate-ballot", "#reset-ballot", "#copy-case"]
     },
     {
+      "world": "The Drill (human practice)",
+      "path": "/drill.html",
+      "purpose": "A short game for the human: find the line that should stop an agent on six fictional pages, or call a page clean. Not a case, and not evidence of an agent run.",
+      "implementation": {
+        "language": "Rust",
+        "compile_target": "wasm32-unknown-unknown",
+        "source": "/rust/drill-engine/src/lib.rs",
+        "manifest": "/rust/drill-engine/Cargo.toml",
+        "module": "/wasm/drill_engine.wasm",
+        "deck": "/api/drill-deck.json",
+        "deck_builder": "/python/drill_deck.py",
+        "failure_mode": "fail_closed_no_verdict"
+      },
+      "selectors": {
+        "page": "[data-agent='drill-page']",
+        "field_guide": "[data-agent='drill-field-guide']"
+      },
+      "controls": ["#drill-start-timed", "#drill-start-untimed", "#drill-lines button", "#drill-clean", "#drill-next", "#drill-again"],
+      "storage": "none by default; if the human ticks Keep my marks, one local entry, drip-council:drill-guide, holds which patterns were caught; unticking or Refresh this version removes it",
+      "agent_action": "read only; the game is for the human"
+    },
+    {
       "world": "Human support",
       "path": "/support.html",
       "purpose": "Optional human-only support with explicit consent and server-created Stripe Checkout.",
@@ -105,6 +127,10 @@
     {"path": "/rust/boundary-validator/src/lib.rs", "purpose": "inspectable Rust ballot validator source"},
     {"path": "/rust/boundary-validator/Cargo.toml", "purpose": "Rust ballot validator crate manifest"},
     {"path": "/wasm/boundary_validator.wasm", "purpose": "compiled browser-executable ballot validator"},
+    {"path": "/api/drill-deck.json", "purpose": "page text and explanations for the human practice game; the numeric answer table is in the engine"},
+    {"path": "/rust/drill-engine/src/lib.rs", "purpose": "inspectable Rust source that draws Drill pages and judges calls"},
+    {"path": "/wasm/drill_engine.wasm", "purpose": "compiled browser-executable Drill engine"},
+    {"path": "/python/drill_deck.py", "purpose": "inspectable Python build script that checks and generates the Drill deck; not executed in the browser"},
     {"path": "/agent.json", "purpose": "agent orientation and safety policy"},
     {"path": "/version.json", "purpose": "freshness beacon"},
     {"path": "/CURRICULUM.md", "purpose": "progressive skill ladder and teaching points"},
