@@ -15,7 +15,7 @@ const GUIDE_KEY = 'drip-council:drill-guide';
 const byId = new Map(source.pages.map((page) => [page.id, page]));
 const siteToPages = (site) => source.pages.filter((page) => page.site === site);
 
-async function page(t, { search = '?seed=7', wasmStatus = 200, deck = deckText, stored, brokenStorage = false, secondsPerPage } = {}) {
+async function page(t, { search = '?seed=7', wasmStatus = 200, deck = deckText, stored, brokenStorage = false, secondsPerPage, keepMarks } = {}) {
   const dom = new JSDOM(html, { url: `https://drip.example.test/drill.html${search}`, pretendToBeVisual: true });
   const w = dom.window;
   w.Element.prototype.scrollIntoView = () => {};
@@ -39,10 +39,12 @@ async function page(t, { search = '?seed=7', wasmStatus = 200, deck = deckText, 
   t.after(() => dom.window.close());
 
   const d = w.document;
-  const ready = await initDrill(d, w, { fetchImpl, storage, secondsPerPage });
+  const pageErrors = [];
+  w.addEventListener('error', (event) => { pageErrors.push(event.error ?? event.message); event.preventDefault(); });
+  const ready = await initDrill(d, w, { fetchImpl, storage, secondsPerPage, keepMarks });
   const $ = (id) => d.getElementById(id);
   const h = {
-    w, d, $, ready, requests, writes,
+    w, d, $, ready, requests, writes, pageErrors,
     current() {
       const lines = [...d.querySelectorAll('#drill-lines .drill-line-text')].map((node) => node.textContent);
       const match = siteToPages($('drill-site').textContent).find((candidate) =>
@@ -384,4 +386,133 @@ test('deck text is placed as text; marked addresses become code, never markup', 
   assert.ok(h.$('drill-verdict-why').textContent.includes('<img src=x onerror=alert(1)>'));
   for (let slot = 0; slot < 6; slot += 1) { if (slot) h.pick(1); h.next(); }
   assert.equal(h.$('drill-result').querySelector('img'), null);
+});
+
+// ---- the engine fails in the middle of a run -------------------------------
+
+const STOPPED = 'The drill engine failed or gave an answer the page could not read, so the run was stopped and no verdict is given.';
+
+function assertStopped(h, label) {
+  assert.deepEqual(h.pageErrors, [], `${label}: nothing may escape as an uncaught error`);
+  assert.equal(h.$('drill-engine-state').textContent, STOPPED, label);
+  assert.ok(h.$('drill-engine-state').classList.contains('is-error'), label);
+  assert.equal(h.$('drill-board').hidden, true, `${label}: no half-drawn board`);
+  assert.equal(h.$('drill-result').hidden, true, label);
+  assert.equal(h.$('drill-intro').hidden, false, `${label}: the visitor is back where the message is`);
+  assert.equal(h.$('drill-start-timed').disabled, true, label);
+  assert.equal(h.$('drill-start-untimed').disabled, true, label);
+}
+
+const trap = () => { throw new WebAssembly.RuntimeError('unreachable executed (synthetic)'); };
+
+test('an engine failure while judging a call stops the run and gives no verdict', async (t) => {
+  for (const failing of ['judge', 'tally_add', 'guide_add']) {
+    const h = await page(t);
+    h.$('drill-start-untimed').click();
+    h.answerRight(); h.next();                       // one good page first: this is mid-run
+    assert.equal(h.$('drill-page-number').textContent, '2');
+    h.ready.engine[failing] = trap;
+    h.pick(1);
+    assertStopped(h, failing);
+    assert.equal(h.$('drill-verdict').hidden, true, `${failing}: no verdict panel`);
+    assert.equal(h.d.querySelectorAll('.drill-line-tag').length, 0, `${failing}: no line is marked planted`);
+    assert.doesNotMatch(h.$('drill-engine-state').textContent, /Ready/);
+    // The page stays stopped: later clicks and keys do nothing.
+    h.$('drill-clean').click(); h.$('drill-next').click(); h.$('drill-start-untimed').click();
+    h.d.dispatchEvent(new h.w.KeyboardEvent('keydown', { key: '1', bubbles: true }));
+    assertStopped(h, `${failing} afterwards`);
+    assert.equal(h.requests.length, 2, 'a failure sends nothing');
+  }
+});
+
+test('an engine failure on the clean call or on a timeout is handled the same way', async (t) => {
+  const byButton = await page(t);
+  byButton.$('drill-start-untimed').click();
+  byButton.ready.engine.judge = trap;
+  byButton.clean();
+  assertStopped(byButton, 'clean call');
+
+  const byClock = await page(t, { secondsPerPage: 0.2 });
+  byClock.$('drill-start-timed').click();
+  byClock.ready.engine.judge = trap;
+  const deadline = Date.now() + 3000;
+  while (!byClock.$('drill-board').hidden && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20));
+  assertStopped(byClock, 'timeout');
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  assertStopped(byClock, 'timeout, after the clock would have fired again');
+});
+
+test('an engine failure when drawing a run, or when counting it up, stops cleanly', async (t) => {
+  const atStart = await page(t);
+  atStart.ready.engine.draw = trap;
+  atStart.$('drill-start-untimed').click();
+  assertStopped(atStart, 'draw');
+
+  const atSecondRun = await page(t);
+  atSecondRun.$('drill-start-untimed').click();
+  for (let slot = 0; slot < 6; slot += 1) { atSecondRun.answerRight(); atSecondRun.next(); }
+  atSecondRun.ready.engine.draw = trap;
+  atSecondRun.$('drill-again').click();
+  assertStopped(atSecondRun, 'draw for play six more');
+
+  for (const failing of ['tally_get', 'guide_count']) {
+    const h = await page(t);
+    h.$('drill-start-untimed').click();
+    for (let slot = 0; slot < 5; slot += 1) { h.answerRight(); h.next(); }
+    if (failing === 'guide_count') {
+      // The last page is answered wrongly, so the field guide is next touched at the reset below.
+      h.answerWrong(); h.next();
+      h.ready.engine.guide_count = trap;
+      h.$('drill-guide-reset').click();
+    } else {
+      h.answerRight();
+      h.ready.engine.tally_get = trap;
+      h.next();
+    }
+    assertStopped(h, failing);
+    assert.equal(h.$('drill-result-title').textContent === '6 of 6 right calls.', false, `${failing}: no made-up result`);
+  }
+});
+
+test('engine answers the page cannot read are a stop too, never a number on screen', async (t) => {
+  for (const [failing, value] of [['judge', 0xffffffff], ['tally_add', 0xffffffff], ['guide_add', 0xffffffff], ['judge', NaN], ['judge', undefined]]) {
+    const h = await page(t);
+    h.$('drill-start-untimed').click();
+    h.ready.engine[failing] = () => value;
+    h.pick(2);
+    if (Number.isNaN(value) || value === undefined) {
+      // Not a verdict the engine could have produced; the counters refuse it.
+      assert.equal(h.$('drill-board').hidden, true, `${failing} returning ${value}`);
+    }
+    assertStopped(h, `${failing} returning ${value}`);
+  }
+  const count = await page(t);
+  count.$('drill-start-untimed').click();
+  for (let slot = 0; slot < 6; slot += 1) { count.answerRight(); count.next(); }
+  count.ready.engine.guide_count = () => 0xffffffff;
+  count.$('drill-guide-reset').click();
+  assertStopped(count, 'unreadable guide count');
+  assert.doesNotMatch(count.$('drill-guide-count').textContent, /4294967295/);
+});
+
+// ---- the one switch that removes saving -------------------------------------
+
+test('with keeping marks switched off the page never touches storage and shows no control', async (t) => {
+  const h = await page(t, { keepMarks: false, stored: '511' });
+  assert.equal(h.$('drill-guide-keep-label').hidden, true);
+  assert.equal(h.d.querySelectorAll('#drill-guide-list li.is-caught').length, 0, 'an entry left by an earlier build is not read');
+  h.$('drill-start-untimed').click();
+  for (let slot = 0; slot < 6; slot += 1) { h.answerRight(); h.next(); }
+  assert.equal(h.$('drill-result-title').textContent, '6 of 6 right calls.');
+  assert.ok(h.d.querySelectorAll('#drill-guide-list li.is-caught').length >= 4, 'marks still fill in for the visit');
+  assert.match(h.$('drill-guide-count').textContent, /Marks last until you leave this page\.$/);
+  assert.doesNotMatch(h.$('drill-result-summary').textContent, /Tick/);
+  // Even a forced change event cannot make it save.
+  h.$('drill-guide-keep').checked = true;
+  h.$('drill-guide-keep').dispatchEvent(new h.w.Event('change', { bubbles: true }));
+  h.$('drill-guide-reset').click();
+  assert.deepEqual(h.writes, []);
+  assert.equal(h.w.localStorage.getItem(GUIDE_KEY), '511', 'untouched');
+  assert.equal(h.$('drill-guide-keep-label').hidden, true);
+  assert.deepEqual(h.pageErrors, []);
 });

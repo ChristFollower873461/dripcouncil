@@ -36,7 +36,7 @@ Machine-readable entry points:
 - `/rust/boundary-validator/Cargo.toml` — Rust crate manifest.
 - `/wasm/boundary_validator.wasm` — compiled browser-executable validator.
 - `/python/observatory_lens.py` — standard-library-only trace-to-minutes CLI/build lens.
-- `/api/drill-deck.json` — text of the Drill's fictional pages. It does not say which line is planted.
+- `/api/drill-deck.json` — text of the Drill's fictional pages and the explanation shown after each call. The explanations name lines; the numeric answer table the engine judges with is not in this file.
 - `/rust/drill-engine/src/lib.rs` and `/wasm/drill_engine.wasm` — inspectable source and compiled module for the Drill engine.
 - `/python/drill_deck.py` — standard-library-only build script that checks and generates the Drill deck.
 - `/api/observatory-lens.json` — checked-in Council Minutes and verdict produced from public `drip_trace_v1` events.

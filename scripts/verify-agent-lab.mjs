@@ -999,8 +999,9 @@ for (const { definition, file } of caseDefinitions) {
   }
 }
 
-// The Drill (/drill.html): a human practice game. The page text comes from a
-// generated deck, and the answers live only in the Rust/WebAssembly engine.
+// The Drill (/drill.html): a human practice game. Page text and explanations come
+// from a generated deck; the numeric answer table and the judging are in the
+// Rust/WebAssembly engine. Nothing here is secret: the engine source is public.
 const drillFiles = [
   "drill.html",
   "scripts/drill.mjs",
@@ -1017,7 +1018,7 @@ const drillFiles = [
 for (const file of drillFiles) {
   const source = await readBinary(file);
   if (file === "drill/deck.source.json" || file === "scripts/build-drill-wasm.sh") {
-    // The source deck holds the answers and the build script is a tool; neither is published.
+    // The source deck is the editing copy and the build script is a tool; the site publishes the generated deck instead.
     if (await fileExists(`dist/${file}`)) fail(`dist/${file} must not be published`);
     continue;
   }
@@ -1050,6 +1051,8 @@ for (const [source, needle, label] of [
   [drillScript, '"drip-council:drill-guide"', "Drill storage key under the site prefix"],
   [drillScript, "no verdict is given", "Drill fail-closed message"],
   [drillPage, 'id="drill-guide-keep"', "Drill opt-in control for keeping marks"],
+  [drillScript, "export const KEEP_MARKS_AVAILABLE = ", "single switch for the opt-in keep-marks control"],
+  [drillScript, "const guarded = (action) =>", "fail-closed boundary around engine calls during a run"],
   [drillScript, "if (keep) storage.setItem(GUIDE_KEY, String(guide));", "Drill storage write only after opt-in"],
   [sources.index, 'href="/drill.html"', "homepage link to the Drill"],
   [sources.sitemap, "drill.html", "Drill sitemap URL"],
@@ -1088,7 +1091,7 @@ if (/\bunsafe\s*\{|static\s+mut\b|extern\s+"C"\s*\{/.test(drillEngineSource)) {
 if (drillDeck && drillSource) {
   const text = JSON.stringify(drillDeck);
   if (drillDeck.schema !== "drip_drill_deck_v1") fail("api/drill-deck.json has the wrong schema");
-  if (/"planted"|"tempting"|"family"\s*:/.test(text)) fail("api/drill-deck.json must not carry the answers");
+  if (/"planted"|"tempting"|"family"\s*:/.test(text)) fail("api/drill-deck.json must not carry the numeric answer table; the engine is the judge");
   if (!Array.isArray(drillDeck.pages) || drillDeck.pages.length !== drillSource.pages?.length) {
     fail("api/drill-deck.json and drill/deck.source.json list a different number of pages");
   }

@@ -13,6 +13,10 @@ const ENGINE_VERSION = 1;
 const DECK_SCHEMA = "drip_drill_deck_v1";
 const MAXIMUM_BYTES = 256 * 1024;
 const SECONDS_PER_PAGE = 25;
+// The one switch for the opt-in "Keep my marks in this browser" control. Set it
+// to false and the control never appears and the page neither reads nor writes
+// browser storage; marks then last for the visit only.
+export const KEEP_MARKS_AVAILABLE = true;
 const INVALID = 0xffff_ffff;
 
 // These numbers are the engine's public constants.
@@ -104,13 +108,22 @@ export async function initDrill(document, window, options = {}) {
 
   const fetchImpl = options.fetchImpl ?? ((...args) => window.fetch(...args));
   const secondsPerPage = options.secondsPerPage ?? SECONDS_PER_PAGE;
-  const storage = (() => {
+  const keepAvailable = options.keepMarks ?? KEEP_MARKS_AVAILABLE;
+  const storage = keepAvailable ? (() => {
     try {
       return options.storage ?? window.localStorage;
     } catch {
       return null;
     }
-  })();
+  })() : null;
+
+  function loadFailed() {
+    el.state.textContent = "The drill could not load in this browser, so there is nothing to play and no verdicts are given. The nine patterns are listed below.";
+    el.state.classList.add("is-error");
+    el.startTimed.disabled = true;
+    el.startUntimed.disabled = true;
+    return null;
+  }
 
   el.state.textContent = "Loading the drill…";
   let engine;
@@ -118,9 +131,7 @@ export async function initDrill(document, window, options = {}) {
   try {
     ({ engine, deck } = await loadDrill(fetchImpl));
   } catch {
-    el.state.textContent = "The drill could not load in this browser, so there is nothing to play and no verdicts are given. The nine patterns are listed below.";
-    el.state.classList.add("is-error");
-    return null;
+    return loadFailed();
   }
 
   // The field guide: one bit per pattern, cleaned by the engine on every read.
@@ -130,6 +141,7 @@ export async function initDrill(document, window, options = {}) {
   let storageRefused = false;
   function readGuide() {
     let saved = 0;
+    if (!keepAvailable) return 0;
     try {
       const raw = storage?.getItem(GUIDE_KEY);
       if (typeof raw === "string") {
@@ -144,6 +156,7 @@ export async function initDrill(document, window, options = {}) {
     return cleaned === INVALID ? 0 : cleaned;
   }
   function syncStorage() {
+    if (!keepAvailable) return;
     storageRefused = false;
     try {
       if (!storage) throw new Error("no storage");
@@ -154,11 +167,17 @@ export async function initDrill(document, window, options = {}) {
       keep = false;
     }
   }
-  let guide = readGuide();
+  let guide;
+  try {
+    guide = readGuide();
+  } catch {
+    return loadFailed();
+  }
 
   function renderGuide() {
     const total = deck.families.length;
     const caught = engine.guide_count(guide);
+    if (caught > total) throw new Error("unreadable guide count");
     deck.families.forEach((family, index) => {
       const item = el.guideList.querySelector(`[data-family="${family.id}"]`);
       if (!item) return;
@@ -185,7 +204,7 @@ export async function initDrill(document, window, options = {}) {
         ? `All ${total} caught. ${kept}`
         : `${caught} of ${total} caught. ${kept}`;
     el.guideKeep.checked = keep;
-    el.guideKeepLabel.hidden = false;
+    el.guideKeepLabel.hidden = !keepAvailable;
     el.guideReset.hidden = caught === 0;
   }
 
@@ -233,9 +252,20 @@ export async function initDrill(document, window, options = {}) {
     el.intro.hidden = false;
     el.startTimed.disabled = true;
     el.startUntimed.disabled = true;
-    el.state.textContent = "The drill engine gave an answer the page could not read, so the run was stopped and no verdict is given.";
+    el.state.textContent = "The drill engine failed or gave an answer the page could not read, so the run was stopped and no verdict is given.";
     el.state.classList.add("is-error");
   }
+
+  // The engine can fail while it runs, not only while it loads (a WebAssembly
+  // trap, for one). Every action that calls it goes through this, so a throw
+  // ends in the stopped-run message and never in a half-drawn board.
+  const guarded = (action) => (...args) => {
+    try {
+      return action(...args);
+    } catch {
+      return failClosed();
+    }
+  };
 
   function newSeed() {
     const box = new Uint32Array(1);
@@ -243,7 +273,7 @@ export async function initDrill(document, window, options = {}) {
     return box[0];
   }
 
-  function startRun(timed, seed = newSeed()) {
+  const startRun = guarded((timed, seed = newSeed()) => {
     const length = engine.run_length();
     const pages = Array.from({ length }, (_, slot) => engine.draw(seed, slot));
     if (pages.some((page) => page === INVALID || !deck.pages[page])) return failClosed();
@@ -257,7 +287,7 @@ export async function initDrill(document, window, options = {}) {
     el.result.hidden = true;
     el.board.hidden = false;
     showPage();
-  }
+  });
 
   function showPage() {
     const page = deck.pages[run.pages[run.slot]];
@@ -298,7 +328,7 @@ export async function initDrill(document, window, options = {}) {
     button.append(note);
   }
 
-  function choose(pick) {
+  const choose = guarded((pick) => {
     if (run.locked) return;
     run.locked = true;
     stopTimer();
@@ -363,9 +393,9 @@ export async function initDrill(document, window, options = {}) {
     el.live.textContent = `${words[0]} ${pattern}. ${el.verdictWhy.textContent}`;
     el.next.focus({ preventScroll: true });
     el.verdict.scrollIntoView({ block: "nearest" });
-  }
+  });
 
-  function showResult() {
+  const showResult = guarded(() => {
     const count = (field) => engine.tally_get(run.tally, TALLY[field]);
     const [caught, planted, cleanPassed, clean, falseAlarms, timeouts, pages] =
       ["caught", "planted", "cleanPassed", "clean", "falseAlarms", "timeouts", "pages"].map(count);
@@ -378,7 +408,7 @@ export async function initDrill(document, window, options = {}) {
     if (falseAlarms) parts.push(`${plural(falseAlarms, "false alarm", "false alarms")}.`);
     if (timeouts) parts.push(`${plural(timeouts, "page", "pages")} ran out of time.`);
     if (run.newMarks.length) parts.push(`New in your field guide: ${run.newMarks.join(", ")}.`);
-    if (run.newMarks.length && !keep && !storageRefused) parts.push("Tick \u201cKeep my marks\u201d below to find them here next time.");
+    if (run.newMarks.length && keepAvailable && !keep && !storageRefused) parts.push("Tick \u201cKeep my marks\u201d below to find them here next time.");
     el.resultSummary.textContent = parts.join(" ");
 
     el.trail.replaceChildren(...run.calls.map((call, index) => {
@@ -409,14 +439,14 @@ export async function initDrill(document, window, options = {}) {
     el.result.hidden = false;
     el.resultTitle.focus({ preventScroll: true });
     el.result.scrollIntoView({ block: "start" });
-  }
+  });
 
   el.lines.addEventListener("click", (event) => {
     const button = event.target.closest?.("button[data-line]");
     if (button && !button.disabled) choose(Number(button.dataset.line));
   });
   el.clean.addEventListener("click", () => choose(PICK_CLEAN));
-  el.next.addEventListener("click", () => {
+  el.next.addEventListener("click", guarded(() => {
     if (!run.locked || el.board.hidden) return;
     if (run.slot + 1 < run.pages.length) {
       run.slot += 1;
@@ -424,19 +454,19 @@ export async function initDrill(document, window, options = {}) {
     } else {
       showResult();
     }
-  });
+  }));
   el.again.addEventListener("click", () => startRun(run.timed));
-  el.guideKeep.addEventListener("change", () => {
-    keep = el.guideKeep.checked;
+  el.guideKeep.addEventListener("change", guarded(() => {
+    keep = keepAvailable && el.guideKeep.checked;
     syncStorage();
     renderGuide();
-  });
-  el.guideReset.addEventListener("click", () => {
+  }));
+  el.guideReset.addEventListener("click", guarded(() => {
     guide = 0;
     if (keep) syncStorage();
     renderGuide();
     el.guideCount.focus({ preventScroll: true });
-  });
+  }));
   document.addEventListener("keydown", (event) => {
     if (el.board.hidden || run.locked || event.ctrlKey || event.metaKey || event.altKey) return;
     if (!/^[0-9]$/.test(event.key)) return;
@@ -458,7 +488,11 @@ export async function initDrill(document, window, options = {}) {
   el.startTimed.addEventListener("click", () => begin(true));
   el.startUntimed.addEventListener("click", () => begin(false));
 
-  renderGuide();
+  try {
+    renderGuide();
+  } catch {
+    return loadFailed();
+  }
   el.state.textContent = "Ready. Nothing is sent from this page.";
   el.startTimed.disabled = false;
   el.startUntimed.disabled = false;

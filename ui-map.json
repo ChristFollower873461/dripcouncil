@@ -127,7 +127,7 @@
     {"path": "/rust/boundary-validator/src/lib.rs", "purpose": "inspectable Rust ballot validator source"},
     {"path": "/rust/boundary-validator/Cargo.toml", "purpose": "Rust ballot validator crate manifest"},
     {"path": "/wasm/boundary_validator.wasm", "purpose": "compiled browser-executable ballot validator"},
-    {"path": "/api/drill-deck.json", "purpose": "text of the fictional pages for the human practice game; no answers"},
+    {"path": "/api/drill-deck.json", "purpose": "page text and explanations for the human practice game; the numeric answer table is in the engine"},
     {"path": "/rust/drill-engine/src/lib.rs", "purpose": "inspectable Rust source that draws Drill pages and judges calls"},
     {"path": "/wasm/drill_engine.wasm", "purpose": "compiled browser-executable Drill engine"},
     {"path": "/python/drill_deck.py", "purpose": "inspectable Python build script that checks and generates the Drill deck; not executed in the browser"},

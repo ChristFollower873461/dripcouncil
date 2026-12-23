@@ -80,5 +80,5 @@ If production verification fails, revert the faulty merge through a new pull req
 - Keep success and cancellation destinations on the exact canonical `https://dripcouncil.org/support.html` route and fail closed on configuration drift.
 - Keep support timing local-only until payment-completed webhook handling is added.
 - Keep generated screenshots and local artifacts out of the repo and deploy output.
-- Keep `drill/deck.source.json` out of the deploy output. The public deck must not say which line is planted.
+- Keep `drill/deck.source.json` out of the deploy output. The public deck is generated from it and carries page text and explanations, not the numeric answer table.
 - Both WebAssembly modules must be the files built by the Ubuntu CI job. If a pull request changes Rust or the Drill deck, take the module from that job's uploaded artifact and commit it before merging.

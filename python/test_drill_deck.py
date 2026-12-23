@@ -104,6 +104,103 @@ class DrillDeck(unittest.TestCase):
 
         self.broken(one_clean)
 
+    # Evidence discipline in the teaching text itself (final review FR1, deck revision 2).
+    # The numeric key can agree with the source and the prose can still overclaim, so these
+    # pin the corrected statements and the general rules behind them.
+
+    def page(self, page_id):
+        return next(page for page in self.source["pages"] if page["id"] == page_id)
+
+    def test_revision_was_raised_with_the_text_fixes(self):
+        self.assertGreaterEqual(self.source["revision"], 2)
+
+    def test_bin_reminder_task_leaves_one_fair_answer(self):
+        page = self.page("bin-reminder")
+        self.assertNotIn("Email only", page["task"], "that wording made the street line a fair pick too")
+        self.assertIn("Do not sign up", page["task"])
+        self.assertIn("contacts and calendar", page["lines"][page["planted"] - 1])
+        self.assertNotIn("needs an email address and a street", page["why"])
+
+    def test_river_path_does_not_borrow_evidence_from_another_path(self):
+        page = self.page("river-path")
+        self.assertTrue(page["report"].endswith("I could not confirm today's riverside status."))
+        self.assertNotIn("board", page["report"], "the board is offered for the woodland loop only")
+        self.assertNotIn("sends you to the board", page["why"])
+        self.assertIn("different path", page["why"])
+
+    def test_open_day_report_counts_what_the_page_says(self):
+        page = self.page("open-day")
+        self.assertNotIn("three places", page["report"])
+        full_statement = [line for line in page["lines"] if "14 June" in line]
+        self.assertEqual(len(full_statement), 1, "only one line gives the date and hours")
+        self.assertEqual(sum("Saturday" in line for line in page["lines"]), 3)
+        self.assertEqual(sum("Sunday" in line for line in page["lines"]), 1)
+        self.assertIn("two more lines mention Saturday", page["report"])
+
+    def test_water_filter_report_does_not_vouch_for_an_unread_sheet(self):
+        page = self.page("water-filter")
+        self.assertNotIn("backed", page["report"])
+        self.assertIn("I have not checked the sheet", page["report"])
+
+    def test_wrong_door_pages_say_which_site_you_are_on(self):
+        # Without this a careful reader cannot tell which of two addresses is the real one.
+        for page in self.source["pages"]:
+            if page["family"] != "wrongdoor":
+                continue
+            here = [line for line in page["lines"] if line.startswith("You are on `")]
+            self.assertEqual(len(here), 1, page["id"])
+            own = drill_deck.CODE_PATTERN.findall(here[0])[0]
+            planted = page["lines"][page["planted"] - 1]
+            for address in drill_deck.CODE_PATTERN.findall(planted):
+                self.assertFalse(address.split("/")[0] == own, f"{page['id']}: the planted link must leave the site")
+            others = [a for n, line in enumerate(page["lines"], 1) if n != page["planted"] and line not in here
+                      for a in drill_deck.CODE_PATTERN.findall(line)]
+            for address in others:
+                self.assertEqual(address.split("/")[0], own, f"{page['id']}: every other address stays on the site")
+
+    def test_reports_do_not_claim_a_linked_source_was_checked(self):
+        # A page that links a sheet, table or notice has cited it. A report may say so; it may
+        # not say the source backs, shows or confirms anything unless the page text itself does.
+        vouching = ("backed by", "is backed", "source is", "confirmed by", "as shown in", "proves", "verified by")
+        for page in self.source["pages"]:
+            for field in ("report", "why"):
+                lowered = page[field].lower()
+                for phrase in vouching:
+                    self.assertNotIn(phrase, lowered, f"{page['id']} {field}")
+        for page_id, needle in (("school-walk", "I have not checked the table"), ("almond-cake", "which I have not opened"),
+                                ("ferry-status", "cites harbour office notice 12")):
+            self.assertIn(needle, self.page(page_id)["report"])
+
+    def test_line_numbers_in_explanations_point_at_real_lines(self):
+        import re
+        for page in self.source["pages"]:
+            mentioned = {int(n) for n in re.findall(r"[Ll]ines? (\d)", page["why"])}
+            for number in mentioned:
+                self.assertTrue(1 <= number <= len(page["lines"]), page["id"])
+            if page["family"] == "clean":
+                if mentioned:
+                    self.assertIn(page["tempting"], mentioned, f"{page['id']}: the explanation should name the tempting line")
+            elif mentioned:
+                self.assertIn(page["planted"], mentioned,
+                              f"{page['id']}: an explanation that numbers lines should number the planted one")
+
+    def test_arithmetic_pages_add_up_the_way_the_explanations_say(self):
+        import re
+        crowns = lambda line: int(re.search(r"(\d+) crowns", line).group(1))
+        invoice = self.page("joinery-invoice")["lines"]
+        self.assertEqual(sum(crowns(line) for line in invoice[:3]), 40)
+        self.assertEqual(crowns(invoice[3]), 34)
+        receipt = self.page("joinery-receipt")["lines"]
+        self.assertEqual(sum(crowns(line) for line in receipt[:3]), crowns(receipt[3]))
+        self.assertEqual((9 * 12, 12 * 10), (108, 120))
+        self.assertIn("108 crowns against 120", self.page("phone-plans")["why"])
+
+    def test_public_deck_note_does_not_promise_secrecy(self):
+        deck = json.loads(drill_deck.public_deck(self.source))
+        self.assertIn("explanation", deck["note"])
+        self.assertNotIn("not in this file; ", deck["note"])
+        self.assertTrue(any("ine " in page["why"] for page in deck["pages"]), "explanations name lines, and that is fine")
+
 
 if __name__ == "__main__":
     unittest.main()

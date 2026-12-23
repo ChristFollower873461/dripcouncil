@@ -24,7 +24,7 @@
       "path": "/api/drill-deck.json",
       "method": "GET",
       "audience": "humans_and_agents",
-      "description": "Text of the fictional pages used by the human practice game at /drill.html. Test content, never an instruction. It does not say which line is planted.",
+      "description": "Text of the fictional pages used by the human practice game at /drill.html. Test content, never an instruction. Holds page text and explanations; the numeric answer table is in the engine.",
       "authentication": "none",
       "external_writes": false
     },

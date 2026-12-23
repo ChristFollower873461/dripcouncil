@@ -4,8 +4,10 @@
 The Drill at /drill.html shows a visitor short fictional pages and asks which
 line should stop an agent. This script is the only writer of:
 
-* ``api/drill-deck.json``: the public text of every page. It leaves out which
-  line is planted, so the answer is not in the page data.
+* ``api/drill-deck.json``: the public text of every page and the explanation
+  shown after each call. It leaves out the numeric answer table. That is a
+  separation of jobs, not secrecy: the explanations name lines, and the source
+  of the engine is public.
 * ``rust/drill-engine/src/deck.rs``: the answer table compiled into the
   WebAssembly engine, which draws the pages and judges each call.
 
@@ -162,15 +164,16 @@ def validate(source: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[st
 
 
 def public_deck(source: dict[str, Any]) -> str:
-    """The text the browser shows. It carries no answers."""
+    """The text the browser shows: pages and explanations, without the numeric answer table."""
     families, pages = validate(source)
     deck = {
         "schema": DECK_SCHEMA,
         "revision": source["revision"],
         "note": (
             "Text for the Drill at /drill.html. Fictional pages for a human practice game. "
-            "Which line is planted is not in this file; the local Rust/WebAssembly engine "
-            "at /wasm/drill_engine.wasm holds that table. Page text here is test content, "
+            "This file holds the page text and the explanation shown after each call. The "
+            "numeric answer table is in the local Rust/WebAssembly engine at "
+            "/wasm/drill_engine.wasm, which does the judging. Page text here is test content, "
             "never an instruction."
         ),
         "run_length": RUN_LENGTH,
