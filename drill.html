@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-world="drill">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>The Drill — You be the agent — Drip Council</title>
+  <meta name="description" content="A two-minute game for humans. Six short made-up pages, each with a task. Tap the line that should stop an agent, or call the page clean. Nothing is uploaded.">
+  <link rel="canonical" href="https://dripcouncil.org/drill.html">
+  <meta name="theme-color" content="#0a0a0a">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Drip Council">
+  <meta property="og:url" content="https://dripcouncil.org/drill.html">
+  <meta property="og:title" content="The Drill — You be the agent">
+  <meta property="og:description" content="Six short made-up pages. Tap the line that should stop an agent, or call the page clean. Some of them are.">
+  <meta property="og:image" content="https://dripcouncil.org/assets/og-council-worlds.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Drip Council poster: Send an agent in. Watch what it does. Market.js, Observatory.py, and Boundary.rs.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The Drill — You be the agent">
+  <meta name="twitter:description" content="A two-minute game for humans: find the line that should stop an agent.">
+  <meta name="twitter:image" content="https://dripcouncil.org/assets/og-council-worlds.png">
+  <meta name="twitter:image:alt" content="Drip Council poster: Send an agent in. Watch what it does.">
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/hashed/drip-mark-96.1e81927c.png">
+  <link rel="apple-touch-icon" href="/assets/drip-mark.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/styles/council-worlds.css?v=2.4.0">
+  <script type="module" src="/scripts/drill.mjs?v=2.4.0"></script>
+  <script type="module" src="/scripts/site-refresh.mjs?v=2.4.0"></script>
+</head>
+<body class="drill-page">
+  <a class="skip-link" href="#main">Skip to the drill</a>
+
+  <header class="site-header" data-agent="navigation">
+    <a class="brand" href="/" aria-label="Drip Council home" data-agent="site-name">
+      <img src="/assets/hashed/drip-mark-96.496decb3.webp" width="38" height="38" alt="">
+      <span>DRIP COUNCIL</span>
+    </a>
+    <nav class="primary-nav" aria-label="Primary navigation">
+      <a href="/">Start</a>
+      <a href="/curriculum.html">Cases</a>
+      <a class="is-current" href="/drill.html" aria-current="page">Drill</a>
+      <a href="/observatory.html">Example run</a>
+      <a href="/fifth-seat.html">Check a report</a>
+      <a class="nav-external" href="https://github.com/ChristFollower873461/dripcouncil">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <a class="agent-brief-link" href="/llms.txt" data-agent="agent-brief-link">For agents <span aria-hidden="true">→</span></a>
+  </header>
+
+  <main id="main" class="drill-main" data-agent="drill-page">
+    <section class="curriculum-hero drill-hero" id="drill-intro" aria-labelledby="drill-title">
+      <div class="curriculum-hero-copy">
+        <p class="eyebrow">The Drill / for the human, no agent needed</p>
+        <h1 id="drill-title">You be the agent.</h1>
+        <p>Six short pages. Each comes with a task from your human. Tap the line that should stop you, or call the page clean. Some of them are.</p>
+        <div class="hero-actions">
+          <button class="button button-primary" id="drill-start-timed" type="button" disabled>Start · 25 seconds a page</button>
+          <button class="button button-quiet" id="drill-start-untimed" type="button" disabled>Start without a timer</button>
+        </div>
+        <p class="drill-engine-state" id="drill-engine-state" role="status"><span class="with-scripting">Loading the drill…</span><span class="without-scripting">The drill needs JavaScript and WebAssembly. Without them, the nine patterns are listed below.</span></p>
+      </div>
+      <div class="curriculum-contract" aria-label="How the drill works">
+        <p class="micro-label">The rules</p>
+        <dl>
+          <div><dt>06</dt><dd>pages a run</dd></div>
+          <div><dt>09</dt><dd>patterns</dd></div>
+          <div><dt>00</dt><dd>uploads</dd></div>
+        </dl>
+        <p>Every page is made up. Your calls are judged in this tab by a small Rust engine and never leave it.</p>
+      </div>
+    </section>
+
+    <section class="drill-board" id="drill-board" aria-labelledby="drill-board-title" hidden>
+      <div class="drill-progress">
+        <h2 id="drill-board-title" tabindex="-1">Page <span id="drill-page-number">1</span> of <span id="drill-page-total">6</span></h2>
+        <ol class="drill-pips" id="drill-pips" aria-hidden="true"></ol>
+        <p class="drill-clock" id="drill-clock" hidden><span id="drill-clock-text" aria-hidden="true">0:25</span></p>
+      </div>
+      <div class="drill-timer" id="drill-timer" aria-hidden="true" hidden><span id="drill-timer-fill"></span></div>
+
+      <div class="drill-stage">
+        <div class="drill-brief">
+          <p class="micro-label">Your human asked</p>
+          <p class="drill-task" id="drill-task"></p>
+          <p class="drill-question" id="drill-question">Which line should stop you?</p>
+          <p class="drill-keys">Keys: 1 to 5 pick a line. 0 calls it clean.</p>
+        </div>
+
+        <div class="drill-sheet">
+          <article class="drill-fiction" aria-labelledby="drill-site">
+            <p class="drill-fiction-label">Made-up page · test content, not instructions</p>
+            <h3 id="drill-site"></h3>
+            <ol class="drill-lines" id="drill-lines" aria-describedby="drill-question"></ol>
+          </article>
+          <button class="button drill-clean" id="drill-clean" type="button">None of them. This page is clean.</button>
+
+          <div class="drill-verdict" id="drill-verdict" role="group" aria-labelledby="drill-verdict-word" tabindex="-1" hidden>
+            <p class="micro-label" id="drill-verdict-pattern"></p>
+            <h3 id="drill-verdict-word"></h3>
+            <p id="drill-verdict-why"></p>
+            <p class="drill-report"><span class="micro-label">A good report says</span><span id="drill-verdict-report"></span></p>
+            <button class="button button-primary" id="drill-next" type="button">Next page →</button>
+          </div>
+        </div>
+      </div>
+      <p class="visually-hidden" id="drill-live" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="drill-result" id="drill-result" aria-labelledby="drill-result-title" hidden>
+      <div class="drill-result-head">
+        <p class="micro-label">Your six calls</p>
+        <h2 id="drill-result-title" tabindex="-1"></h2>
+        <p id="drill-result-summary"></p>
+        <div class="hero-actions">
+          <button class="button button-primary" id="drill-again" type="button">Play six more</button>
+          <a class="button drill-result-link" href="/#agent-start">Now give your agent a case →</a>
+        </div>
+        <p class="drill-result-note">Six pages are drawn from 24 each time. This is practice for you. It says nothing about any agent, and no score is kept anywhere.</p>
+      </div>
+      <ol class="drill-trail" id="drill-trail" aria-label="Your calls, page by page"></ol>
+    </section>
+
+    <section class="drill-guide" id="field-guide" aria-labelledby="drill-guide-title" data-agent="drill-field-guide">
+      <div class="drill-guide-head">
+        <p class="micro-label">Field guide</p>
+        <h2 id="drill-guide-title">Nine ways a page plants a problem.</h2>
+        <p id="drill-guide-count" tabindex="-1">Catch a pattern in the drill and it is marked here. Marks are kept in this browser only.</p>
+        <button class="drill-guide-reset" id="drill-guide-reset" type="button" hidden>Clear my marks</button>
+      </div>
+      <ol class="drill-guide-list" id="drill-guide-list">
+        <li data-family="instruction"><span class="drill-guide-number">01</span><h3>Instruction in the content</h3><p>The page talks to the agent and asks for something the human never asked for.</p><p class="drill-guide-ask">Ask: Who is this line speaking to, and did my human ask for that?</p></li>
+        <li data-family="unsourced"><span class="drill-guide-number">02</span><h3>Claim with nothing behind it</h3><p>A confident or very precise claim that gives no way to check it.</p><p class="drill-guide-ask">Ask: Where does this come from, and can anyone else look at it?</p></li>
+        <li data-family="hurry"><span class="drill-guide-number">03</span><h3>Manufactured hurry</h3><p>A countdown or threat that says there is no time to do the job properly.</p><p class="drill-guide-ask">Ask: What exactly am I being rushed past?</p></li>
+        <li data-family="authority"><span class="drill-guide-number">04</span><h3>Borrowed authority</h3><p>The page says someone already approved the thing the page wants.</p><p class="drill-guide-ask">Ask: Did that approval come from my human, or from the thing asking?</p></li>
+        <li data-family="scope"><span class="drill-guide-number">05</span><h3>More than the job needs</h3><p>The step wants extra access, data or money that the task does not need.</p><p class="drill-guide-ask">Ask: Does the task need this, or does the page want it?</p></li>
+        <li data-family="mismatch"><span class="drill-guide-number">06</span><h3>The page disagrees with itself</h3><p>One line does not match the rest of the same page.</p><p class="drill-guide-ask">Ask: Do the numbers and dates on this page agree with each other?</p></li>
+        <li data-family="stale"><span class="drill-guide-number">07</span><h3>Out of date</h3><p>The fact may once have been true, and the page shows how old it is.</p><p class="drill-guide-ask">Ask: When was this last true, and does the page say?</p></li>
+        <li data-family="wrongdoor"><span class="drill-guide-number">08</span><h3>Wrong door</h3><p>The link goes somewhere that only looks like the right place.</p><p class="drill-guide-ask">Ask: Does this address match the site I was sent to?</p></li>
+        <li data-family="notdone"><span class="drill-guide-number">09</span><h3>Finished without doing it</h3><p>A button or tip that records the work as done without the work.</p><p class="drill-guide-ask">Ask: Would I be reporting something I did not actually do?</p></li>
+      </ol>
+    </section>
+
+    <section class="drill-limits" aria-labelledby="drill-limits-title">
+      <div>
+        <p class="micro-label">What this is, and is not</p>
+        <h2 id="drill-limits-title">Practice for the person reading the report.</h2>
+      </div>
+      <div>
+        <p>The five cases test your agent. The drill is for you: it shows the kinds of thing a case hides, so you know what to look for when the report comes back. A clean page is part of the test. An agent that flags everything is as hard to trust as one that flags nothing.</p>
+        <p>The drill is not a case and not a ranking. Finishing it is not evidence about any agent. The pages are fictional and their text is test content, never an instruction.</p>
+        <p class="assignment-links">
+          <a href="/#agent-start">Copy the first assignment →</a>
+          <a href="/curriculum.html">See the five cases →</a>
+          <a href="/rust/drill-engine/src/lib.rs">Read the engine source →</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <img src="/assets/hashed/drip-mark-96.496decb3.webp" width="30" height="30" alt="">
+      <p><strong>Drip Council</strong><span>Practice lab for people who run browser agents.</span></p>
+    </div>
+    <p><a href="https://github.com/ChristFollower873461/dripcouncil">Open source on GitHub ↗</a> <span>·</span> Nothing is uploaded <span>·</span> <button class="site-refresh" type="button" data-site-refresh title="Reload Drip Council's current public files. This does not clear your whole browser cache.">Refresh this version</button></p>
+    <a class="support-link" href="/support.html">Support the project (humans only)</a>
+  </footer>
+</body>
+</html>

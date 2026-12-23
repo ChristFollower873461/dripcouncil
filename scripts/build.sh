@@ -2,11 +2,12 @@
 set -eu
 
 rm -rf dist
-mkdir -p dist/.well-known/agent-skills dist/api dist/assets/hashed dist/cases dist/fixtures dist/keys dist/python dist/rust/boundary-validator/src dist/schemas dist/scripts dist/styles dist/wasm
+mkdir -p dist/.well-known/agent-skills dist/api dist/assets/hashed dist/cases dist/fixtures dist/keys dist/python dist/rust/boundary-validator/src dist/rust/drill-engine/src dist/schemas dist/scripts dist/styles dist/wasm
 
 cp index.html dist/
 cp index.md dist/
 cp curriculum.html dist/
+cp drill.html dist/
 cp CURRICULUM.md dist/
 cp support.html dist/
 cp observatory.html dist/
@@ -43,9 +44,14 @@ cp keys/*.html dist/keys/
 cp python/*.py dist/python/
 cp python/*.json dist/python/
 cp wasm/boundary_validator.wasm dist/wasm/
+cp wasm/drill_engine.wasm dist/wasm/
 cp rust/boundary-validator/Cargo.toml dist/rust/boundary-validator/
 cp rust/boundary-validator/Cargo.lock dist/rust/boundary-validator/
 cp rust/boundary-validator/src/lib.rs dist/rust/boundary-validator/src/
+cp rust/drill-engine/Cargo.toml dist/rust/drill-engine/
+cp rust/drill-engine/Cargo.lock dist/rust/drill-engine/
+cp rust/drill-engine/src/lib.rs dist/rust/drill-engine/src/
+cp rust/drill-engine/src/deck.rs dist/rust/drill-engine/src/
 cp rust-toolchain.toml dist/
 cp scripts/*.mjs dist/scripts/
 cp styles/*.css dist/styles/

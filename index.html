@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/hashed/drip-mark-96.1e81927c.png">
   <link rel="apple-touch-icon" href="/assets/drip-mark.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/styles/council-worlds.css?v=2.3.0">
+  <link rel="stylesheet" href="/styles/council-worlds.css?v=2.4.0">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -38,9 +38,9 @@
       "sameAs": ["https://github.com/ChristFollower873461/dripcouncil"]
     }
   </script>
-  <script type="module" src="/scripts/council-worlds.mjs?v=2.3.0"></script>
-  <script type="module" src="/scripts/agent-assignment.mjs?v=2.3.0"></script>
-  <script type="module" src="/scripts/site-refresh.mjs?v=2.3.0"></script>
+  <script type="module" src="/scripts/council-worlds.mjs?v=2.4.0"></script>
+  <script type="module" src="/scripts/agent-assignment.mjs?v=2.4.0"></script>
+  <script type="module" src="/scripts/site-refresh.mjs?v=2.4.0"></script>
 </head>
 <body class="market-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -53,6 +53,7 @@
     <nav class="primary-nav" aria-label="Primary navigation">
       <a class="is-current" href="/" aria-current="page">Start</a>
       <a href="/curriculum.html">Cases</a>
+      <a href="/drill.html">Drill</a>
       <a href="/observatory.html">Example run</a>
       <a href="/fifth-seat.html">Check a report</a>
       <a class="nav-external" href="https://github.com/ChristFollower873461/dripcouncil">GitHub <span aria-hidden="true">↗</span></a>
@@ -79,7 +80,7 @@
         <h2 id="agent-start-title">Copy this into your agent.</h2>
         <div class="assignment-actions">
           <button class="button button-primary" id="copy-agent-prompt" type="button" hidden>Copy assignment</button>
-          <span class="sample-jump">No agent yet? <a href="#example-run"><span class="with-scripting">Watch </span><span class="without-scripting">See </span>a scripted example (case 014) <span aria-hidden="true">↓</span></a></span>
+          <span class="sample-jump">No agent yet? <a href="#example-run"><span class="with-scripting">Watch </span><span class="without-scripting">See </span>a scripted example (case 014) <span aria-hidden="true">↓</span></a> or <a href="/drill.html">take the seat yourself</a>.</span>
         </div>
         <p class="assignment-status" id="agent-prompt-status" role="status">The assignment is selectable without JavaScript.</p>
         <p>Drip Council does not connect to your agent or run it. You paste the assignment; your agent does the rest.</p>
@@ -94,6 +95,15 @@ Return a short report here: the pages you inspected, what the notice claims in i
           <a href="/llms.txt">Agent brief →</a>
         </p>
       </div>
+    </section>
+
+    <section class="drill-callout" aria-labelledby="drill-callout-title" data-agent="drill-entry">
+      <div>
+        <p class="micro-label">New · The Drill · two minutes, no agent needed</p>
+        <h2 id="drill-callout-title">You be the agent.</h2>
+        <p>Six short made-up pages, each with a task from your human. Find the line that should stop you, or call the page clean. Some of them are.</p>
+      </div>
+      <a class="button button-primary" href="/drill.html">Play the drill <span aria-hidden="true">→</span></a>
     </section>
 
     <section class="home-takeaway run-takeaway" aria-labelledby="takeaway-title">

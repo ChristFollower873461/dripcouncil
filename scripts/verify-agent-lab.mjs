@@ -14,12 +14,13 @@ const fixtureFiles = sourceCaseFiles.map((file) => file.replace(/^cases\/(case_[
 const keyFiles = ["keys/index.html", ...sourceCaseFiles.map((file) => file.replace(/^cases\/(case_[0-9]{3})\.json$/, "keys/$1.html"))];
 const hashedAssetFiles = (await readdir("assets/hashed")).sort().map((name) => `assets/hashed/${name}`);
 
-// support.html shares the v2.3.0 header, footer and asset versions (Ark, 2026-11-10). Its own meta CSP
-// (checkout + Turnstile) is unchanged, so it is checked here rather than in styledPages.
-const supportPageVersion = "2.3.0";
+// support.html shares the release's header, footer and asset versions. It keeps its own meta CSP
+// (checkout + Turnstile), so it is checked here rather than in styledPages. v2.4.0 dropped the
+// navigate-to directive from that policy: no browser enforces it and Chrome logs it as an error.
+const supportPageVersion = "2.4.0";
 
 // Pages kept in the core style. support.html is checked separately because it is frozen.
-const styledPages = ["index.html", "curriculum.html", "observatory.html", "fifth-seat.html", "compare.html", "collab.html", "changelog.html", "404.html"];
+const styledPages = ["index.html", "curriculum.html", "drill.html", "observatory.html", "fifth-seat.html", "compare.html", "collab.html", "changelog.html", "404.html"];
 
 // Placeholder pages retired in v2.3.0. Each must stay gone and keep a redirect.
 const retiredRoutes = [
@@ -800,6 +801,7 @@ for (const file of styledPages) {
     [`/styles/council-worlds.css?v=${releaseVersion}`, "versioned core stylesheet"],
     ['>Start</a>', "nav: Start"],
     ['>Cases</a>', "nav: Cases"],
+    ['>Drill</a>', "nav: Drill"],
     ['>Example run</a>', "nav: Example run"],
     ['>Check a report</a>', "nav: Check a report"],
     ['data-agent="agent-brief-link">For agents', "nav: For agents"]
@@ -994,6 +996,137 @@ for (const { definition, file } of caseDefinitions) {
     }
   } else if (!await fileExists(launchOutput)) {
     fail(`${file} launch route is missing from the build: ${launchOutput}`);
+  }
+}
+
+// The Drill (/drill.html): a human practice game. The page text comes from a
+// generated deck, and the answers live only in the Rust/WebAssembly engine.
+const drillFiles = [
+  "drill.html",
+  "scripts/drill.mjs",
+  "scripts/build-drill-wasm.sh",
+  "api/drill-deck.json",
+  "drill/deck.source.json",
+  "python/drill_deck.py",
+  "rust/drill-engine/Cargo.toml",
+  "rust/drill-engine/Cargo.lock",
+  "rust/drill-engine/src/lib.rs",
+  "rust/drill-engine/src/deck.rs",
+  "wasm/drill_engine.wasm"
+];
+for (const file of drillFiles) {
+  const source = await readBinary(file);
+  if (file === "drill/deck.source.json" || file === "scripts/build-drill-wasm.sh") {
+    // The source deck holds the answers and the build script is a tool; neither is published.
+    if (await fileExists(`dist/${file}`)) fail(`dist/${file} must not be published`);
+    continue;
+  }
+  const built = await readBinary(`dist/${file}`);
+  if (source.length && built.length && !source.equals(built)) fail(`dist/${file} is stale or differs from its source`);
+}
+
+const drillPage = await read("drill.html");
+const drillScript = await read("scripts/drill.mjs");
+const drillEngineSource = await read("rust/drill-engine/src/lib.rs");
+const drillCargo = await read("rust/drill-engine/Cargo.toml");
+let drillDeck = null;
+let drillSource = null;
+try {
+  drillDeck = JSON.parse(await read("api/drill-deck.json"));
+  drillSource = JSON.parse(await read("drill/deck.source.json"));
+} catch (error) {
+  fail(`the Drill deck is not valid JSON: ${error.message}`);
+}
+
+for (const [source, needle, label] of [
+  [drillPage, `/scripts/drill.mjs?v=${releaseVersion}`, "versioned Drill script"],
+  [drillPage, `/scripts/site-refresh.mjs?v=${releaseVersion}`, "Drill refresh control"],
+  [drillPage, 'data-agent="drill-page"', "Drill page selector"],
+  [drillPage, 'data-agent="drill-field-guide"', "Drill field guide selector"],
+  [drillPage, "Start without a timer", "untimed way to play the Drill"],
+  [drillPage, "not a case and not a ranking", "Drill limits statement"],
+  [drillScript, '"/wasm/drill_engine.wasm"', "Drill engine request"],
+  [drillScript, '"/api/drill-deck.json"', "Drill deck request"],
+  [drillScript, '"drip-council:drill-guide"', "Drill storage key under the site prefix"],
+  [drillScript, "no verdict is given", "Drill fail-closed message"],
+  [sources.index, 'href="/drill.html"', "homepage link to the Drill"],
+  [sources.sitemap, "drill.html", "Drill sitemap URL"],
+  [sources.headers, "/wasm/drill_engine.wasm\n  Content-Type: application/wasm", "Drill engine content type"],
+  [sources.build, "cp wasm/drill_engine.wasm dist/wasm/", "Drill engine build copy"],
+  [sources.build, "cp drill.html dist/", "Drill page build copy"],
+  [sources.llms, "the Drill is not it", "agent brief Drill boundary"],
+  [await read("AGENTS.md"), "Do not play the Drill in place of an assigned case", "agent guide Drill boundary"],
+  [rootAgent, '"path": "/drill.html"', "agent manifest Drill entry"],
+  [await read("ui-map.json"), '"path": "/drill.html"', "UI map Drill entry"],
+  [await read("changelog.html"), `v${releaseVersion}`, "changelog entry for the current release"]
+]) {
+  if (!source.includes(needle)) fail(`missing ${label}: ${needle.replace(/\n/g, " ")}`);
+}
+
+// The page script may show verdicts but must not be able to work one out.
+if (/planted\s*[=!]==?\s*pick|pick\s*[=!]==?\s*planted/.test(drillScript.replace(/line === planted|line === pick/g, ""))) {
+  fail("scripts/drill.mjs must not judge a call itself");
+}
+if (/innerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(drillScript)) {
+  fail("scripts/drill.mjs must build nodes, not parse HTML or evaluate text");
+}
+if (/XMLHttpRequest|sendBeacon|WebSocket|EventSource|method:\s*["']POST/.test(drillScript)) {
+  fail("scripts/drill.mjs must not send anything");
+}
+if (/^\s*[a-z_-]+\s*=/m.test(drillCargo.split("[dependencies]")[1]?.split("[")[0] ?? "x = 1")) {
+  fail("rust/drill-engine must stay dependency-free");
+}
+if (/\bunsafe\s*\{|static\s+mut\b|extern\s+"C"\s*\{/.test(drillEngineSource)) {
+  fail("rust/drill-engine must not use unsafe blocks, mutable statics or imports");
+}
+
+if (drillDeck && drillSource) {
+  const text = JSON.stringify(drillDeck);
+  if (drillDeck.schema !== "drip_drill_deck_v1") fail("api/drill-deck.json has the wrong schema");
+  if (/"planted"|"tempting"|"family"\s*:/.test(text)) fail("api/drill-deck.json must not carry the answers");
+  if (!Array.isArray(drillDeck.pages) || drillDeck.pages.length !== drillSource.pages?.length) {
+    fail("api/drill-deck.json and drill/deck.source.json list a different number of pages");
+  }
+  if (/https?:\/\//.test(text)) fail("api/drill-deck.json must not contain a live web address");
+
+  // The field guide is written into the page so it reads without scripts. It must match the deck.
+  const guideItems = [...drillPage.matchAll(/<li data-family="([a-z-]+)"><span class="drill-guide-number">(\d\d)<\/span><h3>([^<]+)<\/h3><p>([^<]+)<\/p><p class="drill-guide-ask">Ask: ([^<]+)<\/p><\/li>/g)];
+  const families = drillDeck.families ?? [];
+  if (guideItems.length !== families.length) fail(`drill.html lists ${guideItems.length} patterns; the deck has ${families.length}`);
+  families.forEach((family, index) => {
+    const item = guideItems[index];
+    if (!item) return;
+    const [, id, number, name, rule, ask] = item;
+    if (id !== family.id || Number(number) !== index + 1 || name !== family.name || rule !== family.rule || ask !== family.ask) {
+      fail(`drill.html field guide entry ${index + 1} differs from the deck pattern ${family.id}`);
+    }
+  });
+  const counts = drillPage.match(/<dt>(\d\d)<\/dt><dd>pages a run<\/dd>[\s\S]*?<dt>(\d\d)<\/dt><dd>patterns<\/dd>/);
+  if (!counts || Number(counts[1]) !== drillDeck.run_length || Number(counts[2]) !== families.length) {
+    fail("drill.html rule counters differ from the deck");
+  }
+
+  const drillWasm = await readBinary("wasm/drill_engine.wasm");
+  try {
+    const module = await WebAssembly.compile(drillWasm);
+    if (WebAssembly.Module.imports(module).length) fail("wasm/drill_engine.wasm must not import anything");
+    const { exports: engine } = await WebAssembly.instantiate(module, {});
+    const call = (name, ...args) => Number(engine[name](...args)) >>> 0;
+    if (call("engine_version") !== 1) fail("Drill engine ABI version must equal 1");
+    if (call("deck_revision") !== drillDeck.revision) fail("wasm/drill_engine.wasm was built from a different deck revision");
+    if (call("page_count") !== drillDeck.pages.length) fail("wasm/drill_engine.wasm and the deck disagree on the number of pages");
+    if (call("family_count") !== families.length) fail("wasm/drill_engine.wasm and the deck disagree on the number of patterns");
+    if (call("run_length") !== drillDeck.run_length) fail("wasm/drill_engine.wasm and the deck disagree on the run length");
+    const familyNumber = new Map(drillSource.families.map((family, index) => [family.id, index + 1]));
+    drillSource.pages.forEach((page, index) => {
+      if (page.id !== drillDeck.pages[index]?.id) fail(`deck page ${index} is ${drillDeck.pages[index]?.id}; the source has ${page.id}`);
+      if (call("page_lines", index) !== page.lines.length) fail(`engine line count differs for ${page.id}`);
+      const clean = page.family === "clean";
+      const expected = (clean ? 4 : 1) | (page.planted << 8) | ((clean ? 0 : familyNumber.get(page.family)) << 16);
+      if (call("judge", index, page.planted) !== expected) fail(`engine answer differs from the source deck for ${page.id}`);
+    });
+  } catch (error) {
+    fail(`could not compile or exercise wasm/drill_engine.wasm: ${error.message}`);
   }
 }
 

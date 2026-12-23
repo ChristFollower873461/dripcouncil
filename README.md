@@ -21,6 +21,7 @@ Drip Council is Council Worlds: a public field lab where browser agents inspect 
 - `MARKET.js` at `/` — copyable first-run assignment, inspectable case evidence, scripted Council sample, and world switcher.
 - `OBSERVATORY.py` at `/observatory.html` — explicit fixed sample replay and Council Minutes, not live telemetry. Its inspectable Python build lens lives at `/python/observatory_lens.py`.
 - `BOUNDARY.rs / Fifth Seat` at `/fifth-seat.html` — an actual Rust validator compiled to WebAssembly for local `drip_ballot_v1` validation.
+- The Drill at `/drill.html` — a two-minute practice game for the human: six short fictional pages a run, find the line that should stop an agent or call the page clean. A second small Rust engine, compiled to WebAssembly, draws the pages and judges the calls locally.
 - Course Map at `/curriculum.html` — five selectable public pressure tests, from basic inspection through a local multi-role handoff rehearsal.
 - Fixtures at `/fixtures/` — one fictional page per case, each with one or two planted problems for the agent to notice, report, or refuse. They are static: no forms that send data and no scripts.
 - Answer keys at `/keys/` — for the human running the agent. They are marked `noindex` and left out of the sitemap, `llms.txt`, and `agent.json`.
@@ -42,6 +43,14 @@ The Fifth Seat is not a Rust-styled JavaScript demo. Its ballot rules are implem
 - If the WebAssembly module cannot load or execute, the validator fails closed and does not issue a valid verdict.
 
 The compiled module is committed so the static deployment works without a Rust toolchain. The repository pins Rust in [`rust-toolchain.toml`](rust-toolchain.toml), publishes the crate lockfile with the source, remaps build paths, and removes non-executable custom metadata after compilation. The pinned Ubuntu CI job is the canonical release builder: it uploads the rebuilt module and requires the checked-in browser module to match it byte-for-byte. Builds on other host platforms are behavior-tested but may not be byte-identical because Rust/LLVM code generation is host-specific.
+
+## The Drill Engine and Deck
+
+The Drill's rules live in a second crate, `rust/drill-engine`, compiled to `/wasm/drill_engine.wasm`. It has no dependencies, allocates nothing, imports nothing from the page and exports only pure whole-number functions: draw the pages for a run from a seed, judge one call, keep count, and mark the field guide. The page script (`scripts/drill.mjs`) moves text, focus and a timer; it cannot work out a verdict, and if the engine or deck fails to load or they disagree, nothing is playable.
+
+The deck has one source, `drill/deck.source.json`. `python3 python/drill_deck.py --write` checks it (five lines a page, at least two pages per pattern, addresses only on the reserved `.example` domain, no markup) and generates two files: `api/drill-deck.json`, the public text with no answers, and `rust/drill-engine/src/deck.rs`, the answer table compiled into the engine. After changing the deck, raise `revision`, run `--write`, then `./scripts/build-drill-wasm.sh`. The same canonical-builder rule applies as for the ballot validator: CI rebuilds the module on Ubuntu and requires the checked-in file to match.
+
+The only thing the Drill stores is one local entry, `drip-council:drill-guide`, listing which patterns the visitor has caught. **Refresh this version** clears it.
 
 ## Real Python Observatory Lens
 
@@ -103,6 +112,9 @@ python3 -m unittest discover -s python -p 'test_*.py'
 node --check scripts/council-worlds.mjs
 node --check scripts/curriculum.mjs
 node --check scripts/site-refresh.mjs
+node --check scripts/drill.mjs
+python3 python/drill_deck.py --check
+cargo test --locked --manifest-path rust/drill-engine/Cargo.toml
 ./scripts/build.sh
 npm run verify
 git diff --check
@@ -134,3 +146,7 @@ It also checks release-version consistency, every case/index contract, case laun
 - `/wasm/boundary_validator.wasm`
 - `/python/observatory_lens.py`
 - `/api/observatory-lens.json`
+- `/api/drill-deck.json`
+- `/rust/drill-engine/src/lib.rs`
+- `/wasm/drill_engine.wasm`
+- `/python/drill_deck.py`

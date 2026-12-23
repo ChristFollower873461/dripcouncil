@@ -38,6 +38,9 @@ node scripts/test-report-import.mjs
 node scripts/test-checkout-rate-limiter.mjs
 node scripts/test-support-checkout.mjs
 node scripts/test-boundary-wasm.mjs
+node scripts/test-drill-wasm.mjs
+node --test tests/*.test.mjs
+python3 python/drill_deck.py --check
 python3 -m unittest discover -s python -p 'test_*.py'
 node --check scripts/council-worlds.mjs
 node --check scripts/curriculum.mjs
@@ -50,6 +53,8 @@ After deployment, verify at minimum:
 
 - `/`
 - `/curriculum.html`
+- `/drill.html` (start a run and make one call; the verdict must appear)
+- `/wasm/drill_engine.wasm` (served as `application/wasm`)
 - `/support.html`
 - `/llms.txt`
 - `/agent.json`
@@ -75,3 +80,5 @@ If production verification fails, revert the faulty merge through a new pull req
 - Keep success and cancellation destinations on the exact canonical `https://dripcouncil.org/support.html` route and fail closed on configuration drift.
 - Keep support timing local-only until payment-completed webhook handling is added.
 - Keep generated screenshots and local artifacts out of the repo and deploy output.
+- Keep `drill/deck.source.json` out of the deploy output. The public deck must not say which line is planted.
+- Both WebAssembly modules must be the files built by the Ubuntu CI job. If a pull request changes Rust or the Drill deck, take the module from that job's uploaded artifact and commit it before merging.

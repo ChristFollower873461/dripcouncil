@@ -4513,3 +4513,883 @@ li {
 .key-page > main {
   flex: 1 0 auto;
 }
+
+/* ==========================================================================
+   v2.4.0 — the Drill (/drill.html) and its homepage band
+   Yellow has two jobs here and no others: the main action, and the mark that
+   lands on the planted line.
+   ========================================================================== */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.drill-page [hidden] {
+  display: none !important;
+}
+
+.drill-main {
+  min-height: calc(100vh - 9rem);
+}
+
+.drill-hero h1 {
+  max-width: 12ch;
+}
+
+.drill-engine-state {
+  min-height: 1.4rem;
+  margin: 1rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+}
+
+.drill-engine-state.is-error {
+  max-width: 44rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--ink);
+  border-left: 6px solid var(--red);
+  background: #fff;
+}
+
+.drill-engine-state .without-scripting {
+  display: none;
+}
+
+@media (scripting: none) {
+  .drill-engine-state .with-scripting,
+  .drill-hero .hero-actions {
+    display: none;
+  }
+
+  .drill-engine-state .without-scripting {
+    display: inline;
+  }
+}
+
+/* The board: one made-up page at a time on a black table. */
+.drill-board {
+  scroll-margin-top: 4.5rem;
+  border-bottom: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.drill-progress {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.9rem clamp(1.25rem, 4vw, 4.5rem);
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.drill-progress h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.drill-progress h2:focus {
+  outline: 0;
+}
+
+.drill-pips {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill-pips li {
+  width: 1.6rem;
+  height: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.drill-pips li.is-current {
+  border-color: var(--yellow);
+  background: var(--yellow);
+}
+
+.drill-pips li.is-good {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.drill-pips li.is-miss {
+  border-color: #ff7a7a;
+  background: repeating-linear-gradient(135deg, #ff7a7a 0 3px, transparent 3px 6px);
+}
+
+.drill-clock {
+  margin: 0 0 0 auto;
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.drill-clock.is-low {
+  color: var(--yellow);
+}
+
+.drill-timer {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.drill-timer span {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+  transform-origin: left center;
+  transition: transform 200ms linear;
+}
+
+.drill-stage {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+  padding: clamp(1.5rem, 3.5vw, 3.5rem) clamp(1.25rem, 4vw, 4.5rem) clamp(2rem, 4vw, 4rem);
+}
+
+.drill-brief .micro-label {
+  color: var(--yellow);
+}
+
+.drill-task {
+  margin: 0.7rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 3.1vw, 3rem);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.drill-question {
+  margin: 1.4rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-dark);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.drill-keys {
+  margin: 0.5rem 0 0;
+  color: #b9b8b1;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+
+@media (hover: none) {
+  .drill-keys {
+    display: none;
+  }
+}
+
+.drill-sheet {
+  min-width: 0;
+  max-width: 46rem;
+}
+
+.drill-fiction {
+  border: 1px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.drill-fiction-label {
+  margin: 0;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper-3);
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.drill-fiction h3 {
+  margin: 0;
+  padding: 0.9rem 1rem 0.8rem;
+  font-family: var(--sans);
+  font-size: 1.2rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.drill-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill-line {
+  width: 100%;
+  min-height: 3.4rem;
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background-color: transparent;
+  background-image: linear-gradient(var(--yellow), var(--yellow));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 1.06rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.drill-line:hover:not(:disabled) {
+  background-color: var(--paper-2);
+}
+
+.drill-line:focus-visible {
+  outline-offset: -3px;
+}
+
+.drill-line:disabled {
+  color: #4a4a45;
+  cursor: default;
+}
+
+.drill-line-number {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.drill-line code,
+.drill-task code,
+.drill-trail code {
+  padding: 0.05em 0.3em;
+  background: var(--paper-3);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.drill-line-tag {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The one move: the highlighter lands on the planted line. */
+.drill-line.is-planted {
+  color: var(--ink);
+  font-weight: 700;
+  animation: drill-mark 360ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.drill-line.is-planted code {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.drill-line.is-planted .drill-line-number {
+  color: var(--ink);
+}
+
+.drill-line.is-planted .drill-line-tag {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+.drill-line.is-pick {
+  color: var(--ink);
+  outline: 2px dashed var(--ink);
+  outline-offset: -5px;
+}
+
+@keyframes drill-mark {
+  from {
+    background-size: 0% 100%;
+  }
+
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+.drill-clean {
+  width: 100%;
+  min-height: 3.2rem;
+  margin-top: 0.75rem;
+  border-color: rgba(255, 255, 255, 0.6);
+  color: var(--paper);
+}
+
+.drill-clean:hover:not(:disabled) {
+  background: #222;
+  transform: none;
+}
+
+.drill-clean:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.drill-clean.is-pick {
+  opacity: 1;
+  outline: 2px dashed var(--paper);
+  outline-offset: 3px;
+}
+
+.drill-clean.is-answer {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--ink);
+  opacity: 1;
+}
+
+.drill-verdict {
+  margin-top: 1rem;
+  padding: 1.2rem 1.25rem 1.35rem;
+  border: 1px solid var(--line-dark);
+  border-left: 6px solid var(--yellow);
+  background: var(--ink-2);
+  scroll-margin-bottom: 1rem;
+}
+
+.drill-verdict:focus {
+  outline: 0;
+}
+
+.drill-verdict > .micro-label {
+  color: #b9b8b1;
+}
+
+.drill-verdict h3 {
+  margin: 0.45rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 3.4vw, 2.9rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.drill-verdict.is-good h3 {
+  color: var(--green);
+}
+
+.drill-verdict.is-miss h3 {
+  color: #ff7a7a;
+}
+
+.drill-verdict > p:not(.micro-label):not(.drill-report) {
+  max-width: 40rem;
+  margin: 0.8rem 0 0;
+  font-size: 1.06rem;
+  line-height: 1.4;
+}
+
+.drill-report {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0 1.1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line-dark);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.drill-report .micro-label {
+  color: var(--yellow);
+  font-size: 0.64rem;
+}
+
+.drill-verdict .button-primary {
+  border-color: var(--yellow);
+}
+
+.drill-verdict .button-primary:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.drill-verdict .button-primary:focus-visible,
+.drill-clean:focus-visible {
+  outline-color: #8fb4ff;
+}
+
+/* Your six calls */
+.drill-result {
+  scroll-margin-top: 4.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  border-bottom: 1px solid var(--ink);
+}
+
+.drill-result-head {
+  padding: clamp(2rem, 4.5vw, 4.5rem) clamp(1.25rem, 4vw, 4.5rem);
+  border-right: 1px solid var(--ink);
+  background: var(--yellow);
+}
+
+.drill-result-head h2 {
+  margin: 0.8rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(2.8rem, 6vw, 6rem);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.84;
+  text-transform: uppercase;
+}
+
+.drill-result-head h2:focus {
+  outline: 0;
+}
+
+.drill-result-head > p:not(.micro-label) {
+  max-width: 34rem;
+  margin: 1.1rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+
+.drill-result-head .hero-actions {
+  margin-top: 1.4rem;
+}
+
+.drill-result-head .button-primary {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+.drill-result-head .button-primary:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.drill-result-head .drill-result-note {
+  font-size: 0.7rem;
+}
+
+.drill-trail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill-trail li {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  gap: 0.15rem 0.9rem;
+  align-items: baseline;
+  padding: 1rem clamp(1.25rem, 3vw, 2.5rem);
+  border-bottom: 1px solid var(--line);
+}
+
+.drill-trail li:last-child {
+  border-bottom: 0;
+}
+
+.drill-trail-number {
+  grid-row: span 3;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  letter-spacing: -0.04em;
+}
+
+.drill-trail strong {
+  font-size: 1.06rem;
+  line-height: 1.2;
+}
+
+.drill-trail-call,
+.drill-trail-truth {
+  grid-column: 2;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+}
+
+.drill-trail-truth {
+  color: #4a4a45;
+}
+
+.drill-trail-mark {
+  grid-column: 3;
+  grid-row: 1;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.drill-trail li.is-good .drill-trail-mark {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Field guide: nine cells that fill in as you catch each pattern. */
+.drill-guide {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.55fr) minmax(0, 1.45fr);
+  border-bottom: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.drill-guide-head {
+  padding: clamp(2rem, 4vw, 4rem) clamp(1.25rem, 3vw, 3rem) 2rem clamp(1.25rem, 4vw, 4.5rem);
+}
+
+.drill-guide-head .micro-label {
+  color: var(--yellow);
+}
+
+.drill-guide-head h2 {
+  margin: 0.8rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.drill-guide-head > p:not(.micro-label) {
+  margin: 1.1rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
+.drill-guide-head > p:focus {
+  outline: 0;
+}
+
+.drill-guide-reset {
+  margin-top: 0.9rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.drill-guide-reset:focus-visible {
+  outline-color: #8fb4ff;
+}
+
+.drill-guide-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--line-dark);
+  list-style: none;
+}
+
+.drill-guide-list li {
+  position: relative;
+  min-width: 0;
+  padding: 1.25rem 1.25rem 1.4rem;
+  border-right: 1px solid var(--line-dark);
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.drill-guide-list li:nth-child(3n) {
+  border-right: 0;
+}
+
+.drill-guide-list li:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+.drill-guide-number {
+  color: var(--yellow);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 900;
+}
+
+.drill-guide-list h3 {
+  margin: 0.5rem 0 0;
+  font-family: var(--sans);
+  font-size: 1.2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.drill-guide-list p {
+  margin: 0.55rem 0 0;
+  color: #dddcd5;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.drill-guide-list .drill-guide-ask {
+  color: #b9b8b1;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.drill-guide-badge {
+  position: absolute;
+  top: 1.15rem;
+  right: 1.1rem;
+  padding: 0.18rem 0.45rem;
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.drill-guide-list li.is-caught {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.drill-guide-list li.is-caught .drill-guide-number,
+.drill-guide-list li.is-caught p,
+.drill-guide-list li.is-caught .drill-guide-ask {
+  color: var(--ink);
+}
+
+.drill-limits {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.55fr) minmax(0, 1.45fr);
+  border-bottom: 1px solid var(--ink);
+}
+
+.drill-limits > div {
+  padding: clamp(1.75rem, 3.5vw, 3.5rem) clamp(1.25rem, 4vw, 4.5rem);
+}
+
+.drill-limits > div + div {
+  border-left: 1px solid var(--ink);
+}
+
+.drill-limits h2 {
+  margin: 0.8rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 2.4vw, 2.3rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.drill-limits p {
+  max-width: 46rem;
+  margin: 0 0 0.9rem;
+}
+
+.drill-limits .assignment-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 1.2rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
+.drill-limits .assignment-links a {
+  display: inline-block;
+  padding: 0.35rem 0;
+}
+
+/* Homepage band that offers the drill to a visitor with no agent to hand. */
+.drill-callout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+  padding: clamp(1.4rem, 2.6vw, 2.4rem) clamp(1.25rem, 3vw, 3rem);
+  border-bottom: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.drill-callout .micro-label {
+  color: var(--yellow);
+}
+
+.drill-callout h2 {
+  margin: 0.5rem 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 3.2vw, 3rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.drill-callout p:not(.micro-label) {
+  max-width: 44rem;
+  margin: 0.6rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+
+.drill-callout .button-primary {
+  gap: 0.6rem;
+  border-color: var(--yellow);
+  white-space: nowrap;
+}
+
+.drill-callout .button-primary:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.drill-callout .button-primary:focus-visible {
+  outline-color: #8fb4ff;
+}
+
+@media (max-width: 1100px) {
+  .drill-guide,
+  .drill-limits,
+  .drill-result {
+    grid-template-columns: 1fr;
+  }
+
+  .drill-guide-list {
+    border-top: 1px solid var(--line-dark);
+    border-left: 0;
+  }
+
+  .drill-limits > div + div {
+    padding-top: 0;
+    border-left: 0;
+  }
+
+  .drill-result-head {
+    border-right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+}
+
+@media (max-width: 900px) {
+  .drill-stage {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .drill-sheet {
+    max-width: none;
+  }
+
+  .drill-question {
+    margin-top: 1rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .drill-board,
+  .drill-result {
+    scroll-margin-top: 6.5rem;
+  }
+
+  .drill-progress {
+    gap: 0.8rem;
+  }
+
+  .drill-pips li {
+    width: 1.1rem;
+  }
+
+  .drill-guide-list {
+    grid-template-columns: 1fr;
+  }
+
+  .drill-guide-list li,
+  .drill-guide-list li:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .drill-guide-list li:nth-last-child(-n + 3) {
+    border-bottom: 1px solid var(--line-dark);
+  }
+
+  .drill-guide-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .drill-callout {
+    grid-template-columns: 1fr;
+  }
+
+  .drill-callout .button {
+    justify-self: start;
+  }
+
+  .drill-line {
+    padding: 0.75rem 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The seconds are still shown as a number; the shrinking bar is dropped. */
+  .drill-timer {
+    display: none;
+  }
+}
+
+/* Five nav links have to fit a phone without sideways scrolling that nobody finds. */
+@media (max-width: 760px) {
+  .primary-nav {
+    gap: 0.9rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .primary-nav {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .primary-nav a {
+    font-size: 0.69rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 370px) {
+  .primary-nav {
+    flex-wrap: wrap;
+    justify-content: start;
+    gap: 0 0.9rem;
+    overflow-x: visible;
+  }
+}
