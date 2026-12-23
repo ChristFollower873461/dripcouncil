@@ -79,10 +79,38 @@ test('the drill loads from two local files and waits for the visitor', async (t)
   assert.equal(h.$('drill-board').hidden, true);
   assert.equal(h.$('drill-result').hidden, true);
   assert.deepEqual(h.writes, [], 'nothing is stored before the visitor plays');
+  assert.equal(h.$('drill-guide-keep').checked, false, 'keeping marks is off until the visitor asks for it');
+  assert.equal(h.$('drill-guide-keep-label').hidden, false);
 });
 
-test('a perfect untimed run: six right calls, a trail, and marks kept under the site prefix', async (t) => {
+test('by default nothing is stored: marks last for the visit only', async (t) => {
   const h = await page(t);
+  h.$('drill-start-untimed').click();
+  for (let slot = 0; slot < 6; slot += 1) { h.answerRight(); h.next(); }
+  assert.equal(h.$('drill-result-title').textContent, '6 of 6 right calls.');
+  assert.ok(h.d.querySelectorAll('#drill-guide-list li.is-caught').length >= 4, 'marks still show for this visit');
+  assert.match(h.$('drill-guide-count').textContent, / of 9 caught\. Marks last until you leave this page\.$/);
+  assert.match(h.$('drill-result-summary').textContent, /Tick \u201cKeep my marks\u201d below to find them here next time\.$/);
+  assert.deepEqual(h.writes, [], 'no storage write without the tick');
+  assert.equal(h.w.localStorage.length, 0);
+
+  // Ticking the box saves what has been caught so far; unticking removes it again.
+  const keep = h.$('drill-guide-keep');
+  keep.checked = true; keep.dispatchEvent(new h.w.Event('change', { bubbles: true }));
+  assert.match(h.w.localStorage.getItem(GUIDE_KEY), /^[1-9][0-9]*$/);
+  assert.match(h.$('drill-guide-count').textContent, /Marks are kept in this browser only\. Nothing is sent anywhere\.$/);
+  keep.checked = false; keep.dispatchEvent(new h.w.Event('change', { bubbles: true }));
+  assert.equal(h.w.localStorage.getItem(GUIDE_KEY), null);
+  assert.equal(h.w.localStorage.length, 0);
+  assert.ok(h.d.querySelectorAll('#drill-guide-list li.is-caught').length >= 4, 'unticking forgets the copy, not the visit');
+  assert.equal(h.requests.length, 2, 'none of this sends anything');
+});
+
+test('a perfect untimed run with marks kept: six right calls, a trail, one entry under the site prefix', async (t) => {
+  const h = await page(t);
+  h.$('drill-guide-keep').checked = true;
+  h.$('drill-guide-keep').dispatchEvent(new h.w.Event('change', { bubbles: true }));
+  assert.equal(h.w.localStorage.getItem(GUIDE_KEY), '0', 'the choice itself is remembered');
   h.$('drill-start-untimed').click();
   assert.equal(h.$('drill-board').hidden, false);
   assert.equal(h.$('drill-intro').hidden, true);
@@ -129,6 +157,7 @@ test('a perfect untimed run: six right calls, a trail, and marks kept under the 
   assert.equal(h.$('drill-result-title').textContent, '6 of 6 right calls.');
   assert.match(h.$('drill-result-summary').textContent, new RegExp(`^You caught ${6 - cleanCount} of ${6 - cleanCount} planted lines and passed ${cleanCount} of ${cleanCount} clean pages?\\.`));
   assert.match(h.$('drill-result-summary').textContent, /New in your field guide: /);
+  assert.doesNotMatch(h.$('drill-result-summary').textContent, /Tick/, 'no nudge once marks are being kept');
   assert.equal(h.d.querySelectorAll('#drill-trail li').length, 6);
   assert.equal(h.d.querySelectorAll('#drill-trail li.is-good').length, 6);
   assert.equal(h.d.activeElement, h.$('drill-result-title'));
@@ -137,7 +166,7 @@ test('a perfect untimed run: six right calls, a trail, and marks kept under the 
   assert.equal(caught.length, patterns.length);
   assert.deepEqual([...caught].map((item) => item.dataset.family).sort(), [...patterns].sort());
   assert.ok([...caught].every((item) => item.querySelector('.drill-guide-badge')?.textContent === 'Caught'));
-  assert.equal(h.$('drill-guide-count').textContent, `${patterns.length} of 9 caught. Marks are kept in this browser only.`);
+  assert.equal(h.$('drill-guide-count').textContent, `${patterns.length} of 9 caught. Marks are kept in this browser only. Nothing is sent anywhere.`);
   assert.equal(h.$('drill-guide-reset').hidden, false);
 
   assert.ok(h.writes.length > 0);
@@ -288,17 +317,21 @@ test('a deck that does not match the engine is refused', async (t) => {
 test('stored marks are read back, cleaned, and can be cleared', async (t) => {
   const some = await page(t, { stored: '5' });
   assert.deepEqual([...some.d.querySelectorAll('#drill-guide-list li.is-caught')].map((item) => item.dataset.family), ['instruction', 'hurry']);
-  assert.equal(some.$('drill-guide-count').textContent, '2 of 9 caught. Marks are kept in this browser only.');
+  assert.equal(some.$('drill-guide-count').textContent, '2 of 9 caught. Marks are kept in this browser only. Nothing is sent anywhere.');
+  assert.equal(some.$('drill-guide-keep').checked, true, 'a saved entry means the visitor chose to keep marks');
   some.$('drill-guide-reset').click();
   assert.equal(some.d.querySelectorAll('#drill-guide-list li.is-caught').length, 0);
   assert.equal(some.d.querySelectorAll('.drill-guide-badge').length, 0);
-  assert.equal(some.w.localStorage.getItem(GUIDE_KEY), null);
+  assert.equal(some.w.localStorage.getItem(GUIDE_KEY), '0', 'cleared marks, same choice');
   assert.equal(some.$('drill-guide-reset').hidden, true);
+  some.$('drill-guide-keep').checked = false;
+  some.$('drill-guide-keep').dispatchEvent(new some.w.Event('change', { bubbles: true }));
+  assert.equal(some.w.localStorage.getItem(GUIDE_KEY), null, 'unticking removes the entry');
 
   // 1023 sets ten bits; the deck has nine patterns, so the tenth is dropped.
   const all = await page(t, { stored: '1023' });
   assert.equal(all.d.querySelectorAll('#drill-guide-list li.is-caught').length, 9, 'bits beyond nine patterns are dropped');
-  assert.equal(all.$('drill-guide-count').textContent, 'All 9 caught. Marks are kept in this browser only.');
+  assert.equal(all.$('drill-guide-count').textContent, 'All 9 caught. Marks are kept in this browser only. Nothing is sent anywhere.');
 
   for (const junk of ['abc', '-3', '1.5', '9999999', '<img src=x onerror=alert(1)>', '']) {
     const h = await page(t, { stored: junk });
@@ -313,7 +346,13 @@ test('the drill still plays when the browser refuses storage', async (t) => {
   for (let slot = 0; slot < 6; slot += 1) { h.answerRight(); h.next(); }
   assert.equal(h.$('drill-result-title').textContent, '6 of 6 right calls.');
   assert.ok(h.d.querySelectorAll('#drill-guide-list li.is-caught').length >= 4);
+  assert.match(h.$('drill-guide-count').textContent, /Marks last until you leave this page\.$/);
+  // Asking to keep marks when the browser refuses says so and leaves the box unticked.
+  const keep = h.$('drill-guide-keep');
+  keep.checked = true; keep.dispatchEvent(new h.w.Event('change', { bubbles: true }));
+  assert.equal(keep.checked, false);
   assert.match(h.$('drill-guide-count').textContent, /not letting the page save marks/);
+  assert.ok(h.d.querySelectorAll('#drill-guide-list li.is-caught').length >= 4, 'the visit keeps its marks');
 });
 
 test('play six more starts a fresh run in the same mode', async (t) => {

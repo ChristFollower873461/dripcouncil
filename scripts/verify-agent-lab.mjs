@@ -1049,6 +1049,8 @@ for (const [source, needle, label] of [
   [drillScript, '"/api/drill-deck.json"', "Drill deck request"],
   [drillScript, '"drip-council:drill-guide"', "Drill storage key under the site prefix"],
   [drillScript, "no verdict is given", "Drill fail-closed message"],
+  [drillPage, 'id="drill-guide-keep"', "Drill opt-in control for keeping marks"],
+  [drillScript, "if (keep) storage.setItem(GUIDE_KEY, String(guide));", "Drill storage write only after opt-in"],
   [sources.index, 'href="/drill.html"', "homepage link to the Drill"],
   [sources.sitemap, "drill.html", "Drill sitemap URL"],
   [sources.headers, "/wasm/drill_engine.wasm\n  Content-Type: application/wasm", "Drill engine content type"],
@@ -1069,6 +1071,9 @@ if (/planted\s*[=!]==?\s*pick|pick\s*[=!]==?\s*planted/.test(drillScript.replace
 }
 if (/innerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(drillScript)) {
   fail("scripts/drill.mjs must build nodes, not parse HTML or evaluate text");
+}
+if ((drillScript.match(/\.setItem\(/g) ?? []).length !== 1 || /sessionStorage|document\.cookie|indexedDB/.test(drillScript)) {
+  fail("scripts/drill.mjs may write one local entry, in one place, and nothing else");
 }
 if (/XMLHttpRequest|sendBeacon|WebSocket|EventSource|method:\s*["']POST/.test(drillScript)) {
   fail("scripts/drill.mjs must not send anything");

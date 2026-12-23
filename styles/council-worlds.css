@@ -5094,7 +5094,31 @@ li {
   outline: 0;
 }
 
+.drill-guide-keep {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.drill-guide-keep input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.05rem 0 0;
+  accent-color: var(--yellow);
+}
+
+.drill-guide-keep input:focus-visible {
+  outline-color: #8fb4ff;
+}
+
 .drill-guide-reset {
+  display: block;
   margin-top: 0.9rem;
   padding: 0.35rem 0;
   border: 0;

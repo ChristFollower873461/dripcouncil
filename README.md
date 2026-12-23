@@ -50,7 +50,15 @@ The Drill's rules live in a second crate, `rust/drill-engine`, compiled to `/was
 
 The deck has one source, `drill/deck.source.json`. `python3 python/drill_deck.py --write` checks it (five lines a page, at least two pages per pattern, addresses only on the reserved `.example` domain, no markup) and generates two files: `api/drill-deck.json`, the public text with no answers, and `rust/drill-engine/src/deck.rs`, the answer table compiled into the engine. After changing the deck, raise `revision`, run `--write`, then `./scripts/build-drill-wasm.sh`. The same canonical-builder rule applies as for the ballot validator: CI rebuilds the module on Ubuntu and requires the checked-in file to match.
 
-The only thing the Drill stores is one local entry, `drip-council:drill-guide`, listing which patterns the visitor has caught. **Refresh this version** clears it.
+By default the Drill stores nothing: field-guide marks live in memory and end with the visit. If the visitor ticks **Keep my marks in this browser**, one local entry, `drip-council:drill-guide`, holds a small whole number listing which patterns were caught.
+
+Because `ROADMAP_STATUS.md` gates persistence, this is the record for that one entry:
+
+- Need: the field guide is the reason to play a second run, and it cannot fill in one run.
+- Data and flow: one number, 0 to 511, written by `scripts/drill.mjs` to `localStorage` in the visitor's own browser. It is never sent anywhere; the page makes two GET requests (engine and deck) and no others.
+- Consent and deletion: off until the visitor ticks the box. Unticking the box, **Clear my marks**, or **Refresh this version** removes or resets it.
+- Failure modes: if the browser refuses storage, the page says so and the visit keeps its marks in memory. A stored value that is not a short whole number is ignored, and the engine drops bits the deck does not have.
+- Tests: `tests/drill-page.test.mjs` covers the default (no write), opt-in, opt-out, refusal and tampered values; `scripts/verify-agent-lab.mjs` requires the single guarded write.
 
 ## Real Python Observatory Lens
 

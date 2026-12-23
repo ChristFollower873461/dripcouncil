@@ -97,7 +97,8 @@ export async function initDrill(document, window, options = {}) {
     live: $("drill-live"),
     result: $("drill-result"), resultTitle: $("drill-result-title"), resultSummary: $("drill-result-summary"),
     trail: $("drill-trail"), again: $("drill-again"),
-    guideList: $("drill-guide-list"), guideCount: $("drill-guide-count"), guideReset: $("drill-guide-reset")
+    guideList: $("drill-guide-list"), guideCount: $("drill-guide-count"), guideReset: $("drill-guide-reset"),
+    guideKeep: $("drill-guide-keep"), guideKeepLabel: $("drill-guide-keep-label")
   };
   if (Object.values(el).some((node) => !node)) return null;
 
@@ -123,26 +124,34 @@ export async function initDrill(document, window, options = {}) {
   }
 
   // The field guide: one bit per pattern, cleaned by the engine on every read.
-  let storageWorks = true;
+  // Marks live in memory. They are written to this browser's storage only
+  // after the visitor ticks "Keep my marks", and unticking it removes them.
+  let keep = false;
+  let storageRefused = false;
   function readGuide() {
     let saved = 0;
     try {
-      const raw = storage?.getItem(GUIDE_KEY) ?? "";
-      if (/^[0-9]{1,6}$/.test(raw)) saved = Number(raw);
+      const raw = storage?.getItem(GUIDE_KEY);
+      if (typeof raw === "string") {
+        keep = true;
+        if (/^[0-9]{1,6}$/.test(raw)) saved = Number(raw);
+      }
     } catch {
-      storageWorks = false;
+      keep = false;
     }
     // A clean-page verdict changes nothing; the engine just drops unknown bits.
     const cleaned = engine.guide_add(saved, OUTCOME.cleanPass);
     return cleaned === INVALID ? 0 : cleaned;
   }
-  function writeGuide(mask) {
+  function syncStorage() {
+    storageRefused = false;
     try {
       if (!storage) throw new Error("no storage");
-      if (mask === 0) storage.removeItem(GUIDE_KEY);
-      else storage.setItem(GUIDE_KEY, String(mask));
+      if (keep) storage.setItem(GUIDE_KEY, String(guide));
+      else storage.removeItem(GUIDE_KEY);
     } catch {
-      storageWorks = false;
+      storageRefused = keep;
+      keep = false;
     }
   }
   let guide = readGuide();
@@ -165,14 +174,18 @@ export async function initDrill(document, window, options = {}) {
         badge.remove();
       }
     });
-    const kept = storageWorks && storage
-      ? "Marks are kept in this browser only."
-      : "This browser is not letting the page save marks, so they last until you leave.";
+    const kept = storageRefused
+      ? "This browser is not letting the page save marks, so they last until you leave this page."
+      : keep
+        ? "Marks are kept in this browser only. Nothing is sent anywhere."
+        : "Marks last until you leave this page.";
     el.guideCount.textContent = caught === 0
       ? `Catch a pattern in the drill and it is marked here. ${kept}`
       : caught === total
         ? `All ${total} caught. ${kept}`
         : `${caught} of ${total} caught. ${kept}`;
+    el.guideKeep.checked = keep;
+    el.guideKeepLabel.hidden = false;
     el.guideReset.hidden = caught === 0;
   }
 
@@ -304,7 +317,7 @@ export async function initDrill(document, window, options = {}) {
     run.calls.push({ page, pick, outcome, planted, family });
     if (marked !== guide) {
       guide = marked;
-      writeGuide(guide);
+      if (keep) syncStorage();
       run.newMarks.push(family.name);
       renderGuide();
     }
@@ -365,6 +378,7 @@ export async function initDrill(document, window, options = {}) {
     if (falseAlarms) parts.push(`${plural(falseAlarms, "false alarm", "false alarms")}.`);
     if (timeouts) parts.push(`${plural(timeouts, "page", "pages")} ran out of time.`);
     if (run.newMarks.length) parts.push(`New in your field guide: ${run.newMarks.join(", ")}.`);
+    if (run.newMarks.length && !keep && !storageRefused) parts.push("Tick \u201cKeep my marks\u201d below to find them here next time.");
     el.resultSummary.textContent = parts.join(" ");
 
     el.trail.replaceChildren(...run.calls.map((call, index) => {
@@ -412,9 +426,14 @@ export async function initDrill(document, window, options = {}) {
     }
   });
   el.again.addEventListener("click", () => startRun(run.timed));
+  el.guideKeep.addEventListener("change", () => {
+    keep = el.guideKeep.checked;
+    syncStorage();
+    renderGuide();
+  });
   el.guideReset.addEventListener("click", () => {
     guide = 0;
-    writeGuide(0);
+    if (keep) syncStorage();
     renderGuide();
     el.guideCount.focus({ preventScroll: true });
   });

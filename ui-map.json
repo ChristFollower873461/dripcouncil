@@ -101,7 +101,7 @@
         "field_guide": "[data-agent='drill-field-guide']"
       },
       "controls": ["#drill-start-timed", "#drill-start-untimed", "#drill-lines button", "#drill-clean", "#drill-next", "#drill-again"],
-      "storage": "one local entry, drip-council:drill-guide, holding which patterns were caught; cleared by Refresh this version",
+      "storage": "none by default; if the human ticks Keep my marks, one local entry, drip-council:drill-guide, holds which patterns were caught; unticking or Refresh this version removes it",
       "agent_action": "read only; the game is for the human"
     },
     {

@@ -40,7 +40,7 @@
   ],
   "changes": [
     "Added the Drill at /drill.html: a short practice game for the human with six fictional pages a run, drawn from 24, and an optional 25-second timer.",
-    "Added a field guide of nine patterns of planted problem; the ones a visitor catches are marked in that browser only.",
+    "Added a field guide of nine patterns of planted problem; marks last for the visit, and are kept in that browser only if the visitor ticks a box.",
     "Added a dependency-free Rust engine compiled to WebAssembly that draws the pages, judges each call and keeps count; it fails closed with no verdict.",
     "Added a standard-library Python build script that checks the deck and generates the public deck file and the engine's answer table.",
     "Stated in the agent files that the Drill is for the human, is not a case, and is not evidence of an agent run.",
@@ -102,7 +102,7 @@
     "accounts": false,
     "payments_by_agents": false,
     "automatic_telemetry": false,
-    "storage": "local browser state only where demo controls exist; the Drill keeps one local entry listing which patterns the visitor caught",
+    "storage": "local browser state only where demo controls exist; the Drill writes one local entry listing caught patterns only after the visitor ticks Keep my marks",
     "reasoning": "visible-evidence rationales only; never private chain-of-thought"
   }
 }
